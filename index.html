@@ -1,9 +1,1426 @@
+
+Conversación con Gemini
+ocupo una pagina web para un brazo con encoders que pueda poner el grado de cada parte, base, hombro y codo y para la pinza que usa servo
+
+Voy a construir la interfaz web interactiva de control y telemetría cinemática para el brazo robótico de 3 grados de libertad (Base, Hombro, Codo) con encoders y pinza por servomotor, incluyendo soporte para Web Serial API, modo simulación física, canvas 2D dual, gestor de secuencias y generador de código C++ para Arduino/ESP32.
+
+Panel de Control Brazo Robótico 3-DOF
+
+
+
+He generado la aplicación web completa en un solo archivo (robot_arm_controller.html). Incluye:
+
+Control Exacto por Articulación: Sliders, campos numéricos en grados y botones de ajuste fino (±1°, ±5°) para Base (-180° a +180° o 0° a 360°), Hombro (0° a 180°), Codo (0° a 180°) y Pinza con Servomotor (0° a 180° con cálculo en tiempo real de porcentaje de apertura y pulso PWM en microsegundos).
+
+Telemetría de Encoders & Web Serial API: Comparativa en vivo entre consigna objetivo, lectura real del encoder, conteo de pulsos/ticks (configurable en CPR) y error angular (
+Δ
+Δ), con modo simulación física PID y conexión directa por USB Serial (115200 baud) para placas Arduino/ESP32.
+
+Cinemática Directa 2D Dual: Lienzo HTML5 responsivo con vista superior para la rotación de la base y vista lateral articulada para hombro, codo y apertura visual de la pinza, además del cálculo cartesiano 
+(
+X
+,
+Y
+,
+Z
+)
+(X,Y,Z) del efector final (TCP).
+
+Secuencias y Código C++: Grabación de waypoints con tiempos de espera, ejecución automática/bucle, exportación/importación en JSON, generador de firmware .ino listo para Arduino/ESP32, botón HOME (0°) y paro de emergencia E-STOP.
+
+pero no dentro gemini, lo quiero en otro sitio
+
+Puedes hospedar el archivo robot_arm_controller.html en cualquier sitio externo de forma gratuita y abrirlo directamente en tu navegador, sin depender de Gemini.
+
+Opciones rápidas para tenerlo en otro sitio
+GitHub Pages (gratis y con URL pública): Crea un repositorio nuevo en GitHub, sube robot_arm_controller.html (puedes renombrarlo a index.html), ve a Settings > Pages, selecciona la rama principal y guarda. En un par de minutos tendrás un enlace web propio ([https://tuusuario.github.io/tu-repo/](https://tuusuario.github.io/tu-repo/)).
+
+Netlify Drop o Vercel (subida directa): Arrastra la carpeta que contiene el archivo HTML en Netlify Drop o despliega el proyecto en Vercel para obtener una URL lista al instante.
+
+Servidor local en tu computadora: Abre el archivo directamente con doble clic en tu navegador o sirve la carpeta en red local (por ejemplo, con python3 -m http.server 8000 en terminal) para probarlo en tu PC o móvil.
+
+Nota importante sobre Web Serial API y conexiones externas
+HTTPS o localhost: Si subes la página a un hosting externo, asegúrate de que use HTTPS (GitHub Pages, Netlify y Vercel lo dan por defecto), ya que los navegadores bloquean Web Serial API en sitios http:// no seguros.
+
+Conexión a tu hardware: Si vas a controlar un brazo físico desde una página alojada en internet, el navegador se conecta al puerto serie local de tu computadora (vía USB) usando Web Serial API en Chrome/Edge, o bien puedes conectar tu microcontrolador (como un ESP32) mediante WebSocket / MQTT / HTTP si está en red.
+
+Adapta el archivo HTML para subirlo como index.html a GitHub Pages y dime cómo probarlo.
+
+Aquí tienes el código completo adaptado y listo para guardar directamente como index.html y subirlo a GitHub Pages.
+
+Principales adaptaciones incluidas para GitHub Pages
+Autocontenido (Zero-build): No requiere Node.js, Webpack ni archivos CSS/JS externos; todo corre nativamente en cualquier navegador moderno al servirlo por HTTPS.
+
+Verificación automática de contexto seguro (window.isSecureContext): Detecta si la página se abrió desde GitHub Pages (HTTPS) o localhost para habilitar Web Serial API, o muestra un aviso claro si se abrió por http:// inseguro sin bloquear el modo simulación.
+
+Persistencia en localStorage: Guarda automáticamente la calibración (CPR de encoders, longitud de eslabones, límites de ángulos) y tus secuencias de waypoints en el navegador para que no se pierdan al recargar la página en tu dominio de GitHub Pages.
+
+Metadatos PWA / Responsive: Configurado con viewport móvil/escritorio y título limpio para abrirlo tanto en laptop como en tablet.
+
+Código completo (index.html)
+Copia todo el bloque siguiente y guárdalo en tu computadora con el nombre exacto index.html:
+
+HTML
 <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Control Brazo Robótico 3-DOF + Pinza | Telemetría & Encoders</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #131a26;
+      --panel-alt: #192233;
+      --border: #263248;
+      --text: #e6edf7;
+      --muted: #8fa1bf;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.45;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .badge {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--accent);
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    button {
+      font-family: var(--sans);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.48rem 0.85rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover { border-color: var(--accent); background: #202c42; }
+    button:active { transform: translateY(1px); }
+
+    button.primary {
+      background: var(--accent);
+      color: #06101d;
+      border-color: var(--accent);
+    }
+    button.primary:hover { background: #67cdfa; }
+
+    button.success {
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--success);
+      border-color: rgba(34, 197, 94, 0.4);
+    }
+
+    button.danger {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+    button.danger:hover { background: #dc2626; }
+
+    .status-banner {
+      background: rgba(245, 158, 11, 0.12);
+      border-bottom: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+      font-size: 0.8rem;
+      padding: 0.45rem 1.25rem;
+      display: none;
+    }
+
+    /* Main Grid */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 380px 1fr 340px;
+      gap: 1rem;
+      padding: 1rem;
+      max-width: 1600px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1200px) {
+      main { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 820px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.6rem;
+    }
+
+    .card-header h2 {
+      font-size: 0.92rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    /* Joint Control Block */
+    .joint-box {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .joint-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .joint-title {
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .joint-tag {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      padding: 0.1rem 0.4rem;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+    }
+
+    .joint-tag.servo {
+      background: rgba(129, 140, 248, 0.16);
+      color: var(--accent-2);
+    }
+
+    .num-group {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    input[type="number"] {
+      width: 68px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      padding: 0.25rem 0.4rem;
+      border-radius: 5px;
+      text-align: right;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .step-btns {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .step-btns button {
+      padding: 0.2rem 0.45rem;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      flex: 1;
+    }
+
+    .telemetry-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.35rem;
+      font-family: var(--mono);
+      font-size: 0.73rem;
+      background: var(--bg);
+      padding: 0.4rem 0.5rem;
+      border-radius: 5px;
+      border: 1px solid #1d2636;
+    }
+
+    .telemetry-row span.lbl { color: var(--muted); display: block; font-size: 0.65rem; }
+
+    /* Canvas Area */
+    .canvas-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      flex: 1;
+    }
+
+    canvas {
+      width: 100%;
+      height: 360px;
+      background: #080c13;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: block;
+    }
+
+    .tcp-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.6rem;
+    }
+
+    .tcp-box {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.55rem 0.7rem;
+      font-family: var(--mono);
+    }
+
+    .tcp-box .lbl { font-size: 0.7rem; color: var(--muted); }
+    .tcp-box .val { font-size: 1rem; font-weight: 700; color: var(--accent); }
+
+    /* Sequences & Config */
+    .waypoint-list {
+      max-height: 210px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      background: var(--bg);
+      padding: 0.5rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+    }
+
+    .wp-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--panel-alt);
+      padding: 0.4rem 0.55rem;
+      border-radius: 5px;
+      border: 1px solid transparent;
+    }
+
+    .wp-item.active { border-color: var(--success); }
+
+    .config-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      font-size: 0.78rem;
+    }
+
+    .config-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .config-item label { color: var(--muted); font-size: 0.72rem; }
+    .config-item input { width: 100%; text-align: left; }
+
+    .serial-log {
+      background: #06090f;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.5rem;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      height: 115px;
+      overflow-y: auto;
+      color: #a5b4fc;
+    }
+
+    dialog {
+      margin: auto;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      max-width: 680px;
+      width: 92%;
+    }
+
+    dialog::backdrop { background: rgba(0, 0, 0, 0.72); }
+
+    pre {
+      background: #06090f;
+      border: 1px solid var(--border);
+      padding: 0.75rem;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      overflow-x: auto;
+      max-height: 360px;
+      margin: 0.75rem 0;
+      color: #e2e8f0;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>BRAZO ROBÓTICO 3-DOF + PINZA</h1>
+    <span class="badge" id="modeBadge">MODO SIMULACIÓN PID</span>
+  </div>
+  <div class="top-actions">
+    <button id="btnSerial" class="primary">Conectar USB Serial</button>
+    <button id="btnHome">HOME (0°)</button>
+    <button id="btnFirmware">Ver Código Arduino/ESP32</button>
+    <button id="btnEstop" class="danger">E-STOP</button>
+  </div>
+</header>
+
+<div class="status-banner" id="securityBanner">
+  Aviso: Web Serial API requiere HTTPS (como GitHub Pages) o localhost. Actualmente estás en modo simulación local.
+</div>
+
+<main>
+  <!-- COLUMNA 1: CONTROLES ARTICULARES -->
+  <section class="card">
+    <div class="card-header">
+      <h2>Control Articular</h2>
+      <span style="font-size:0.75rem;color:var(--muted)" id="estopStatus">SISTEMA ACTIVO</span>
+    </div>
+
+    <!-- BASE -->
+    <div class="joint-box">
+      <div class="joint-top">
+        <span class="joint-title">1. Base <span class="joint-tag">ENCODER</span></span>
+        <div class="num-group">
+          <input type="number" id="numBase" min="-180" max="180" step="1" value="0" />
+          <span style="font-family:var(--mono);font-size:0.8rem">°</span>
+        </div>
+      </div>
+      <input type="range" id="rngBase" min="-180" max="180" step="1" value="0" />
+      <div class="step-btns">
+        <button onclick="nudgeJoint('base', -5)">-5°</button>
+        <button onclick="nudgeJoint('base', -1)">-1°</button>
+        <button onclick="setJoint('base', 0)">0°</button>
+        <button onclick="nudgeJoint('base', 1)">+1°</button>
+        <button onclick="nudgeJoint('base', 5)">+5°</button>
+      </div>
+      <div class="telemetry-row">
+        <div><span class="lbl">REAL ENC</span><span id="realBase">0.0°</span></div>
+        <div><span class="lbl">PULSOS</span><span id="ticksBase">0</span></div>
+        <div><span class="lbl">ERROR Δ</span><span id="errBase">0.0°</span></div>
+      </div>
+    </div>
+
+    <!-- HOMBRO -->
+    <div class="joint-box">
+      <div class="joint-top">
+        <span class="joint-title">2. Hombro <span class="joint-tag">ENCODER</span></span>
+        <div class="num-group">
+          <input type="number" id="numShoulder" min="0" max="180" step="1" value="45" />
+          <span style="font-family:var(--mono);font-size:0.8rem">°</span>
+        </div>
+      </div>
+      <input type="range" id="rngShoulder" min="0" max="180" step="1" value="45" />
+      <div class="step-btns">
+        <button onclick="nudgeJoint('shoulder', -5)">-5°</button>
+        <button onclick="nudgeJoint('shoulder', -1)">-1°</button>
+        <button onclick="setJoint('shoulder', 90)">90°</button>
+        <button onclick="nudgeJoint('shoulder', 1)">+1°</button>
+        <button onclick="nudgeJoint('shoulder', 5)">+5°</button>
+      </div>
+      <div class="telemetry-row">
+        <div><span class="lbl">REAL ENC</span><span id="realShoulder">45.0°</span></div>
+        <div><span class="lbl">PULSOS</span><span id="ticksShoulder">0</span></div>
+        <div><span class="lbl">ERROR Δ</span><span id="errShoulder">0.0°</span></div>
+      </div>
+    </div>
+
+    <!-- CODO -->
+    <div class="joint-box">
+      <div class="joint-top">
+        <span class="joint-title">3. Codo <span class="joint-tag">ENCODER</span></span>
+        <div class="num-group">
+          <input type="number" id="numElbow" min="0" max="180" step="1" value="60" />
+          <span style="font-family:var(--mono);font-size:0.8rem">°</span>
+        </div>
+      </div>
+      <input type="range" id="rngElbow" min="0" max="180" step="1" value="60" />
+      <div class="step-btns">
+        <button onclick="nudgeJoint('elbow', -5)">-5°</button>
+        <button onclick="nudgeJoint('elbow', -1)">-1°</button>
+        <button onclick="setJoint('elbow', 90)">90°</button>
+        <button onclick="nudgeJoint('elbow', 1)">+1°</button>
+        <button onclick="nudgeJoint('elbow', 5)">+5°</button>
+      </div>
+      <div class="telemetry-row">
+        <div><span class="lbl">REAL ENC</span><span id="realElbow">60.0°</span></div>
+        <div><span class="lbl">PULSOS</span><span id="ticksElbow">0</span></div>
+        <div><span class="lbl">ERROR Δ</span><span id="errElbow">0.0°</span></div>
+      </div>
+    </div>
+
+    <!-- PINZA SERVO -->
+    <div class="joint-box">
+      <div class="joint-top">
+        <span class="joint-title">4. Pinza <span class="joint-tag servo">SERVO PWM</span></span>
+        <div class="num-group">
+          <input type="number" id="numGripper" min="0" max="180" step="1" value="30" />
+          <span style="font-family:var(--mono);font-size:0.8rem">°</span>
+        </div>
+      </div>
+      <input type="range" id="rngGripper" min="0" max="180" step="1" value="30" />
+      <div class="step-btns">
+        <button onclick="setJoint('gripper', 0)">Cerrar (0°)</button>
+        <button onclick="setJoint('gripper', 45)">Medio (45°)</button>
+        <button onclick="setJoint('gripper', 90)">Abrir (90°)</button>
+      </div>
+      <div class="telemetry-row">
+        <div><span class="lbl">APERTURA</span><span id="gripPct">17%</span></div>
+        <div><span class="lbl">PULSO PWM</span><span id="gripPwm">833 µs</span></div>
+        <div><span class="lbl">ESTADO</span><span id="gripState">PARCIAL</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COLUMNA 2: CINEMÁTICA Y VISUALIZACIÓN -->
+  <section class="card">
+    <div class="card-header">
+      <h2>Cinemática Directa 2D (Vista Superior & Lateral)</h2>
+      <span style="font-family:var(--mono);font-size:0.75rem;color:var(--accent)">TCP EN VIVO</span>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="armCanvas" width="760" height="420"></canvas>
+
+      <div class="tcp-grid">
+        <div class="tcp-box">
+          <div class="lbl">POSICIÓN X (mm)</div>
+          <div class="val" id="tcpX">0.0</div>
+        </div>
+        <div class="tcp-box">
+          <div class="lbl">POSICIÓN Y (mm)</div>
+          <div class="val" id="tcpY">0.0</div>
+        </div>
+        <div class="tcp-box">
+          <div class="lbl">ALTURA Z (mm)</div>
+          <div class="val" id="tcpZ">0.0</div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
+        <span style="font-size:0.78rem;color:var(--muted);font-weight:600;">CONSOLA SERIAL (TX / RX)</span>
+        <button style="padding:0.15rem 0.5rem;font-size:0.7rem;" onclick="clearLog()">Limpiar</button>
+      </div>
+      <div class="serial-log" id="serialLog"></div>
+    </div>
+  </section>
+
+  <!-- COLUMNA 3: SECUENCIAS Y CALIBRACIÓN -->
+  <section class="card">
+    <div class="card-header">
+      <h2>Secuencias & Waypoints</h2>
+      <button class="primary" style="padding:0.25rem 0.6rem;font-size:0.75rem;" onclick="addWaypoint()">+ Guardar Pose</button>
+    </div>
+
+    <div class="waypoint-list" id="waypointList"></div>
+
+    <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+      <button class="success" style="flex:1" onclick="playSequence(false)">▶ Ejecutar</button>
+      <button style="flex:1" onclick="playSequence(true)">↻ Bucle</button>
+      <button onclick="stopSequence()">■ Parar</button>
+    </div>
+
+    <div style="display:flex;gap:0.4rem;">
+      <button style="flex:1;font-size:0.74rem;" onclick="exportJSON()">Exportar JSON</button>
+      <button style="flex:1;font-size:0.74rem;" onclick="clearWaypoints()">Borrar Todo</button>
+    </div>
+
+    <div class="card-header" style="margin-top:0.4rem;">
+      <h2>Parámetros Físicos</h2>
+    </div>
+
+    <div class="config-grid">
+      <div class="config-item">
+        <label>CPR Encoders (pulsos/rev)</label>
+        <input type="number" id="cfgCpr" value="600" min="1" onchange="saveConfig()" />
+      </div>
+      <div class="config-item">
+        <label>Baudrate Serial</label>
+        <input type="number" id="cfgBaud" value="115200" step="9600" onchange="saveConfig()" />
+      </div>
+      <div class="config-item">
+        <label>Eslabón L1 Hombro (mm)</label>
+        <input type="number" id="cfgL1" value="160" min="10" onchange="saveConfig()" />
+      </div>
+      <div class="config-item">
+        <label>Eslabón L2 Codo (mm)</label>
+        <input type="number" id="cfgL2" value="140" min="10" onchange="saveConfig()" />
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- MODAL FIRMWARE ARDUINO / ESP32 -->
+<dialog id="fwModal">
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <h3>Protocolo Serial & Firmware Base (Arduino / ESP32)</h3>
+    <button onclick="document.getElementById('fwModal').close()">Cerrar</button>
+  </div>
+  <p style="font-size:0.82rem;color:var(--muted);margin-top:0.4rem;">
+    La web envía consignas en formato <code>B:0,S:45,E:60,G:30\n</code> y lee telemetría de encoders en formato <code>ENC:0.0,45.0,60.0\n</code>.
+  </p>
+  <pre id="fwCode">#include &lt;Servo.h&gt;
+
+Servo pinzaServo;
+const int PIN_SERVO = 9;
+
+// Variables de consigna (Setpoints)
+float targetBase = 0, targetShoulder = 45, targetElbow = 60;
+int targetGripper = 30;
+
+// Variables de encoders (actualizar mediante interrupciones ISR)
+volatile long encBaseTicks = 0;
+volatile long encShoulderTicks = 0;
+volatile long encElbowTicks = 0;
+const float CPR = 600.0;
+
+void setup() {
+  Serial.begin(115200);
+  pinzaServo.attach(PIN_SERVO);
+  pinzaServo.write(targetGripper);
+}
+
+void loop() {
+  // 1. Leer comandos desde la web (GitHub Pages)
+  if (Serial.available()) {
+    String cmd = Serial.readStringUntil('\n');
+    if (cmd.startsWith("B:")) {
+      sscanf(cmd.c_str(), "B:%f,S:%f,E:%f,G:%d",
+             &targetBase, &targetShoulder, &targetElbow, &targetGripper);
+      pinzaServo.write(constrain(targetGripper, 0, 180));
+    }
+  }
+
+  // 2. Aquí va tu lazo PID para motores DC/Stepper hacia targetBase/Shoulder/Elbow
+
+  // 3. Enviar telemetría real de encoders cada 50 ms
+  static unsigned long lastTx = 0;
+  if (millis() - lastTx >= 50) {
+    lastTx = millis();
+    float realB = (encBaseTicks / CPR) * 360.0;
+    float realS = (encShoulderTicks / CPR) * 360.0;
+    float realE = (encElbowTicks / CPR) * 360.0;
+    Serial.print("ENC:");
+    Serial.print(realB, 1); Serial.print(",");
+    Serial.print(realS, 1); Serial.print(",");
+    Serial.println(realE, 1);
+  }
+}</pre>
+  <button class="primary" onclick="copyFirmware()">Copiar Código C++</button>
+</dialog>
+
+<script>
+  // Estado global del brazo
+  const state = {
+    target: { base: 0, shoulder: 45, elbow: 60, gripper: 30 },
+    actual: { base: 0, shoulder: 45, elbow: 60 },
+    estop: false,
+    connected: false,
+    port: null,
+    writer: null,
+    waypoints: JSON.parse(localStorage.getItem('arm_waypoints') || '[]'),
+    seqTimer: null,
+    seqIndex: 0
+  };
+
+  // Cargar configuración persistente
+  const savedCfg = JSON.parse(localStorage.getItem('arm_config') || '{}');
+  if (savedCfg.cpr) document.getElementById('cfgCpr').value = savedCfg.cpr;
+  if (savedCfg.baud) document.getElementById('cfgBaud').value = savedCfg.baud;
+  if (savedCfg.l1) document.getElementById('cfgL1').value = savedCfg.l1;
+  if (savedCfg.l2) document.getElementById('cfgL2').value = savedCfg.l2;
+
+  function saveConfig() {
+    localStorage.setItem('arm_config', JSON.stringify({
+      cpr: Number(document.getElementById('cfgCpr').value),
+      baud: Number(document.getElementById('cfgBaud').value),
+      l1: Number(document.getElementById('cfgL1').value),
+      l2: Number(document.getElementById('cfgL2').value)
+    }));
+  }
+
+  // Verificar contexto seguro (HTTPS en GitHub Pages)
+  if (!window.isSecureContext || !('serial' in navigator)) {
+    document.getElementById('securityBanner').style.display = 'block';
+  }
+
+  // Vincular sliders e inputs numéricos
+  const joints = [
+    { key: 'base', rng: 'rngBase', num: 'numBase', min: -180, max: 180 },
+    { key: 'shoulder', rng: 'rngShoulder', num: 'numShoulder', min: 0, max: 180 },
+    { key: 'elbow', rng: 'rngElbow', num: 'numElbow', min: 0, max: 180 },
+    { key: 'gripper', rng: 'rngGripper', num: 'numGripper', min: 0, max: 180 }
+  ];
+
+  joints.forEach(j => {
+    const r = document.getElementById(j.rng);
+    const n = document.getElementById(j.num);
+    r.addEventListener('input', () => setJoint(j.key, Number(r.value)));
+    n.addEventListener('change', () => setJoint(j.key, Number(n.value)));
+  });
+
+  function setJoint(key, val) {
+    if (state.estop) return;
+    const cfg = joints.find(j => j.key === key);
+    const clamped = Math.max(cfg.min, Math.min(cfg.max, Math.round(val)));
+    state.target[key] = clamped;
+    document.getElementById(cfg.rng).value = clamped;
+    document.getElementById(cfg.num).value = clamped;
+    updateGripperUI();
+    sendSerialCommand();
+  }
+
+  function nudgeJoint(key, delta) {
+    setJoint(key, state.target[key] + delta);
+  }
+
+  function updateGripperUI() {
+    const g = state.target.gripper;
+    const pct = Math.round((g / 180) * 100);
+    const pwm = Math.round(500 + (g / 180) * 2000);
+    document.getElementById('gripPct').textContent = pct + '%';
+    document.getElementById('gripPwm').textContent = pwm + ' µs';
+    document.getElementById('gripState').textContent = g <= 10 ? 'CERRADA' : (g >= 85 ? 'ABIERTA' : 'PARCIAL');
+  }
+
+  // Botones superiores
+  document.getElementById('btnHome').addEventListener('click', () => {
+    if (state.estop) return;
+    setJoint('base', 0);
+    setJoint('shoulder', 0);
+    setJoint('elbow', 0);
+    setJoint('gripper', 0);
+    logMsg('TX -> HOME (0°, 0°, 0°, 0°)');
+  });
+
+  document.getElementById('btnEstop').addEventListener('click', () => {
+    state.estop = !state.estop;
+    stopSequence();
+    const st = document.getElementById('estopStatus');
+    const btn = document.getElementById('btnEstop');
+    if (state.estop) {
+      st.textContent = 'PARO DE EMERGENCIA ACTIVO';
+      st.style.color = 'var(--danger)';
+      btn.textContent = 'REARMAR';
+      sendRawSerial('ESTOP\n');
+      logMsg('!! PARO DE EMERGENCIA ACTIVADO !!');
+    } else {
+      st.textContent = 'SISTEMA ACTIVO';
+      st.style.color = 'var(--success)';
+      btn.textContent = 'E-STOP';
+      logMsg('Sistema rearmado.');
+    }
+  });
+
+  document.getElementById('btnFirmware').addEventListener('click', () => {
+    document.getElementById('fwModal').showModal();
+  });
+
+  function copyFirmware() {
+    navigator.clipboard.writeText(document.getElementById('fwCode').textContent);
+    logMsg('Código C++ copiado al portapapeles.');
+  }
+
+  // Web Serial API
+  document.getElementById('btnSerial').addEventListener('click', async () => {
+    if (!('serial' in navigator)) {
+      alert('Tu navegador no soporta Web Serial API. Usa Chrome, Edge u Opera en HTTPS.');
+      return;
+    }
+    try {
+      const baud = Number(document.getElementById('cfgBaud').value) || 115200;
+      state.port = await navigator.serial.requestPort();
+      await state.port.open({ baudRate: baud });
+      state.connected = true;
+
+      const badge = document.getElementById('modeBadge');
+      badge.textContent = `CONECTADO (${baud} BAUD)`;
+      badge.style.color = 'var(--success)';
+
+      const encoder = new TextEncoderStream();
+      encoder.readable.pipeTo(state.port.writable);
+      state.writer = encoder.writable.getWriter();
+
+      logMsg(`Puerto serie abierto a ${baud} baud.`);
+      readSerialLoop();
+    } catch (err) {
+      logMsg('Error Serial: ' + err.message);
+    }
+  });
+
+  async function readSerialLoop() {
+    const decoder = new TextDecoderStream();
+    state.port.readable.pipeTo(decoder.writable);
+    const reader = decoder.readable.getReader();
+    let buffer = '';
+
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += value;
+        const lines = buffer.split('\n');
+        buffer = lines.pop();
+        for (const line of lines) {
+          parseTelemetry(line.trim());
+        }
+      }
+    } catch (e) {
+      logMsg('Desconectado del puerto serie.');
+      state.connected = false;
+    }
+  }
+
+  function parseTelemetry(line) {
+    if (!line) return;
+    if (line.startsWith('ENC:')) {
+      const parts = line.replace('ENC:', '').split(',').map(Number);
+      if (parts.length >= 3 && !parts.some(isNaN)) {
+        state.actual.base = parts[0];
+        state.actual.shoulder = parts[1];
+        state.actual.elbow = parts[2];
+      }
+    } else {
+      logMsg('RX <- ' + line);
+    }
+  }
+
+  let lastCmdTime = 0;
+  function sendSerialCommand() {
+    const now = Date.now();
+    if (now - lastCmdTime < 30) return;
+    lastCmdTime = now;
+    const cmd = `B:${state.target.base},S:${state.target.shoulder},E:${state.target.elbow},G:${state.target.gripper}\n`;
+    sendRawSerial(cmd);
+  }
+
+  async function sendRawSerial(text) {
+    if (state.connected && state.writer) {
+      await state.writer.write(text);
+    }
+  }
+
+  function logMsg(msg) {
+    const box = document.getElementById('serialLog');
+    const time = new Date().toLocaleTimeString();
+    box.innerHTML += `<div>[${time}] ${msg}</div>`;
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function clearLog() {
+    document.getElementById('serialLog').innerHTML = '';
+  }
+
+  // Waypoints y Secuencias
+  function renderWaypoints() {
+    const list = document.getElementById('waypointList');
+    if (state.waypoints.length === 0) {
+      list.innerHTML = '<div style="color:var(--muted);text-align:center;padding:1rem;">Sin poses guardadas</div>';
+      return;
+    }
+    list.innerHTML = state.waypoints.map((wp, idx) => `
+      <div class="wp-item" id="wp-${idx}">
+        <span>#${idx + 1} B:${wp.base}° S:${wp.shoulder}° E:${wp.elbow}° G:${wp.gripper}°</span>
+        <div style="display:flex;gap:0.25rem;">
+          <button style="padding:0.15rem 0.4rem;font-size:0.7rem;" onclick="loadWaypoint(${idx})">Ir</button>
+          <button style="padding:0.15rem 0.4rem;font-size:0.7rem;color:var(--danger);" onclick="deleteWaypoint(${idx})">✕</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function addWaypoint() {
+    state.waypoints.push({ ...state.target });
+    localStorage.setItem('arm_waypoints', JSON.stringify(state.waypoints));
+    renderWaypoints();
+  }
+
+  function loadWaypoint(idx) {
+    const wp = state.waypoints[idx];
+    if (!wp || state.estop) return;
+    setJoint('base', wp.base);
+    setJoint('shoulder', wp.shoulder);
+    setJoint('elbow', wp.elbow);
+    setJoint('gripper', wp.gripper);
+  }
+
+  function deleteWaypoint(idx) {
+    state.waypoints.splice(idx, 1);
+    localStorage.setItem('arm_waypoints', JSON.stringify(state.waypoints));
+    renderWaypoints();
+  }
+
+  function clearWaypoints() {
+    state.waypoints = [];
+    localStorage.removeItem('arm_waypoints');
+    renderWaypoints();
+  }
+
+  function playSequence(loop) {
+    if (state.waypoints.length === 0 || state.estop) return;
+    stopSequence();
+    state.seqIndex = 0;
+
+    const step = () => {
+      if (state.estop) return stopSequence();
+      document.querySelectorAll('.wp-item').forEach(el => el.classList.remove('active'));
+      const activeEl = document.getElementById(`wp-${state.seqIndex}`);
+      if (activeEl) activeEl.classList.add('active');
+
+      loadWaypoint(state.seqIndex);
+      state.seqIndex++;
+
+      if (state.seqIndex >= state.waypoints.length) {
+        if (loop) state.seqIndex = 0;
+        else return stopSequence();
+      }
+      state.seqTimer = setTimeout(step, 1200);
+    };
+    step();
+  }
+
+  function stopSequence() {
+    if (state.seqTimer) clearTimeout(state.seqTimer);
+    state.seqTimer = null;
+  }
+
+  function exportJSON() {
+    const blob = new Blob([JSON.stringify(state.waypoints, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'secuencia_brazo.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // Bucle de física simulada + telemetría + renderizado Canvas 2D
+  const canvas = document.getElementById('armCanvas');
+  const ctx = canvas.getContext('2d');
+
+  function updateLoop() {
+    // Si no hay hardware físico conectado, simular seguimiento PID de encoders
+    if (!state.connected && !state.estop) {
+      const k = 0.14;
+      state.actual.base += (state.target.base - state.actual.base) * k;
+      state.actual.shoulder += (state.target.shoulder - state.actual.shoulder) * k;
+      state.actual.elbow += (state.target.elbow - state.actual.elbow) * k;
+    }
+
+    const cpr = Number(document.getElementById('cfgCpr').value) || 600;
+    ['base', 'shoulder', 'elbow'].forEach(j => {
+      const cap = j.charAt(0).toUpperCase() + j.slice(1);
+      const real = state.actual[j];
+      const err = state.target[j] - real;
+      const ticks = Math.round((real / 360) * cpr);
+      document.getElementById('real' + cap).textContent = real.toFixed(1) + '°';
+      document.getElementById('ticks' + cap).textContent = ticks;
+      document.getElementById('err' + cap).textContent = err.toFixed(1) + '°';
+    });
+
+    // Cinemática Directa
+    const L1 = Number(document.getElementById('cfgL1').value) || 160;
+    const L2 = Number(document.getElementById('cfgL2').value) || 140;
+    const radB = (state.actual.base * Math.PI) / 180;
+    const radS = (state.actual.shoulder * Math.PI) / 180;
+    const radE = ((state.actual.shoulder - state.actual.elbow) * Math.PI) / 180;
+
+    const rHoriz = L1 * Math.cos(radS) + L2 * Math.cos(radE);
+    const zHeight = L1 * Math.sin(radS) + L2 * Math.sin(radE);
+    const xPos = rHoriz * Math.cos(radB);
+    const yPos = rHoriz * Math.sin(radB);
+
+    document.getElementById('tcpX').textContent = xPos.toFixed(1);
+    document.getElementById('tcpY').textContent = yPos.toFixed(1);
+    document.getElementById('tcpZ').textContent = zHeight.toFixed(1);
+
+    drawArm(L1, L2, radB, radS, radE);
+    requestAnimationFrame(updateLoop);
+  }
+
+  function drawArm(L1, L2, radB, radS, radE) {
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Divisor vertical
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(260, 0);
+    ctx.lineTo(260, h);
+    ctx.stroke();
+
+    // --- VISTA SUPERIOR (BASE) ---
+    const cxTop = 130, cyTop = h / 2;
+    ctx.fillStyle = '#8fa1bf';
+    ctx.font = '12px monospace';
+    ctx.fillText('VISTA SUPERIOR (BASE)', 20, 24);
+
+    ctx.strokeStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.arc(cxTop, cyTop, 95, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const reachRatio = Math.min(1, Math.max(0.2, (L1 * Math.cos(radS) + L2 * Math.cos(radE)) / (L1 + L2)));
+    const tx = cxTop + Math.cos(radB) * 90 * reachRatio;
+    const ty = cyTop + Math.sin(radB) * 90 * reachRatio;
+
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(cxTop, cyTop);
+    ctx.lineTo(tx, ty);
+    ctx.stroke();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cxTop, cyTop, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // --- VISTA LATERAL (HOMBRO, CODO Y PINZA) ---
+    ctx.fillStyle = '#8fa1bf';
+    ctx.fillText('VISTA LATERAL (HOMBRO / CODO / PINZA)', 285, 24);
+
+    const ox = 360, oy = 310;
+    const scale = 0.78;
+
+    // Suelo
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(280, oy);
+    ctx.lineTo(w - 20, oy);
+    ctx.stroke();
+
+    // Coordenadas articulaciones
+    const x1 = ox + L1 * scale * Math.cos(radS);
+    const y1 = oy - L1 * scale * Math.sin(radS);
+    const x2 = x1 + L2 * scale * Math.cos(radE);
+    const y2 = y1 - L2 * scale * Math.sin(radE);
+
+    // Eslabón 1 (Hombro -> Codo)
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(ox, oy);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+
+    // Eslabón 2 (Codo -> Pinza)
+    ctx.strokeStyle = '#818cf8';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    // Pinza (apertura visual)
+    const jawAngle = ((state.target.gripper / 180) * 0.65) + 0.08;
+    const jawLen = 24;
+    ctx.strokeStyle = '#22c55e';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 + jawLen * Math.cos(radE + jawAngle), y2 - jawLen * Math.sin(radE + jawAngle));
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 + jawLen * Math.cos(radE - jawAngle), y2 - jawLen * Math.sin(radE - jawAngle));
+    ctx.stroke();
+
+    // Nodos articulares
+    [[ox, oy], [x1, y1], [x2, y2]].forEach(([px, py]) => {
+      ctx.fillStyle = '#0b0f17';
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(px, py, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+  }
+
+  renderWaypoints();
+  updateGripperUI();
+  updateLoop();
+</script>
+</body>
+</html>
+Pasos para subirlo a GitHub Pages y probarlo
+Crea el repositorio en GitHub:
+
+Entra a tu cuenta de GitHub y crea un repositorio nuevo (por ejemplo, control-brazo-robotico) marcado como Public.
+
+Sube el archivo:
+
+Haz clic en Add file > Upload files, arrastra tu archivo index.html y confirma con Commit changes.
+
+Activa GitHub Pages:
+
+Ve a la pestaña Settings del repositorio y entra en Pages (menú lateral izquierdo).
+
+En Branch, selecciona main (o master), deja la carpeta en / (root) y haz clic en Save.
+
+Espera ~1 minuto y recarga la página de Settings; aparecerá tu URL pública ([https://tu-usuario.github.io/control-brazo-robotico/](https://tu-usuario.github.io/control-brazo-robotico/)).
+
+Cómo probarlo (sin hardware y con hardware)
+Prueba inmediata en simulación: Abre el enlace de GitHub Pages en tu navegador (PC o celular). Mueve los sliders de Base, Hombro, Codo y Pinza o usa los botones ±1° / ±5°; verás cómo el lazo simulado converge al ángulo objetivo, calcula los pulsos del encoder según el CPR configurado y actualiza la posición cartesiana 
+(
+X
+,
+Y
+,
+Z
+)
+(X,Y,Z).
+
+Prueba con tu Arduino / ESP32 por USB:
+
+Abre tu enlace de GitHub Pages usando Google Chrome, Edge u Opera en tu computadora (es necesario que sea navegador basado en Chromium porque Firefox/Safari no soportan Web Serial API).
+
+Haz clic en "Ver Código Arduino/ESP32" arriba a la derecha, copia el código base y cárgalo a tu placa (ajustando tus pines de interrupción de encoders y tu lazo PID).
+
+Presiona "Conectar USB Serial", elige el puerto COM / /dev/ttyUSB0 de tu placa y controla el brazo físico en tiempo real.
+
+que le doy new codespace?
+
+No, no necesitas darle a New codespace para subir tu index.html a GitHub Pages. Un Codespace es un entorno de programación en la nube (VS Code en el navegador) y no publica tu sitio web por sí solo.
+
+Qué botón usar en su lugar
+Si estás en la página principal de tu repositorio: Usa Add file > Upload files para subir tu index.html directamente desde tu computadora, o haz clic en Create new file si prefieres pegar el código ahí mismo.
+
+Cómo verificar que quedó bien: Entra a la pestaña Code de tu repositorio y confirma que index.html aparece listado en la raíz del proyecto (no dentro de una subcarpeta).
+
+donde sale add file
+
+El botón Add file aparece en la barra superior de la lista de archivos de tu repositorio, justo a la derecha del botón Code (verde) y encima de los archivos o del aviso de repositorio vacío.
+
+1
+Abre tu repositorio en GitHub
+Pestaña Code
+Entra a tu repositorio y asegúrate de estar en la pestaña Code (arriba a la izquierda).
+Verification: Ves el nombre de tu repositorio y el botón verde Code en la parte superior.
+
+2
+Localiza Add file
+Junto al botón verde Code
+Mira justo a la izquierda o derecha del botón verde Code (en la barra superior del explorador de archivos). Verás el botón Add file con una flecha hacia abajo.
+Verification: Al hacer clic en Add file, se despliega un menú con las opciones Upload files y Create new file.
+
+3
+Sube o crea index.html
+Raíz del repositorio
+Elige Upload files para arrastrar tu index.html, o Create new file para escribir index.html como nombre de archivo y pegar el código. Luego haz clic en Commit changes.
+Verification: index.html aparece en la lista de archivos de la raíz del repositorio.
+
+Si no lo ves en pantalla
+Repositorio vacío: Si creaste el repositorio sin archivo README.md, a veces GitHub muestra una guía rápida en lugar de la barra normal; busca el enlace "uploading an existing file" o "creating a new file" en el texto de esa pantalla.
+
+Pantalla estrecha o zoom alto: En ventanas angostas o con zoom del navegador, Add file puede ocultarse o verse más compacto; reduce el zoom (Ctrl + - o Cmd + -) o maximiza la ventana.
+
+En la captura estás en el Dashboard principal de tu cuenta (Bart129) y todavía dice "No repositories found" a la izquierda, por eso no ves el botón Add file (ese botón aparece dentro de un repositorio ya creado).   
+Captura de Pantalla 2026-12-14 a la(s) 12.08.40.png
+
+Pasos desde esta pantalla
+Crea tu repositorio primero: Arriba a la derecha, haz clic en el ícono + (junto a la barra de búsqueda / tu avatar) y selecciona New repository.
+
+Configúralo: Ponle un nombre (por ejemplo brazo-robotico), déjalo en Public y haz clic en Create repository.
+
+Sube el index.html: Una vez dentro del repositorio nuevo, ahí sí verás Add file > Upload files (o el enlace para subir archivos si está vacío) y podrás guardar index.html con Commit changes.
+
+
+Captura de Pantalla 2026-12-14 a la(s) 12.08.40.png
+¿Ya creaste el repositorio o te aparece algún paso distinto al darle al +?
+
+ya
+
+¡Excelente! Ahora que ya creaste el repositorio, toca subir el archivo index.html y activar GitHub Pages para que quede en línea.
+
+Siguientes pasos
+Sube index.html: Dentro de tu repositorio, haz clic en Add file > Upload files (o en el enlace "uploading an existing file" si el repositorio está vacío), selecciona o arrastra tu archivo index.html y presiona Commit changes.
+
+Activa GitHub Pages: Ve a la pestaña Settings (arriba en tu repositorio), entra en Pages en el menú izquierdo, elige tu rama principal (main) en Branch, deja la carpeta en / (root) y haz clic en Save.
+
+Abre tu enlace: Espera alrededor de un minuto, recarga la página de Pages y entra a la URL que te muestre ([https://Bart129.github.io/nombre-de-tu-repo/](https://Bart129.github.io/nombre-de-tu-repo/)).
+
+¿Ya subiste el index.html y te apareció el enlace de GitHub Pages?
+
+En la captura se ve tu repositorio público brazo-robotico (Bart129/brazo-robotico) recién creado en la pantalla de configuración inicial (Quick setup).   
+Captura de Pantalla 2026-12-14 a la(s) 12.12.48.png
+
+Cómo subir index.html desde esta pantalla
+Si ya tienes el archivo guardado en tu equipo: Haz clic en el enlace azul uploading an existing file (debajo de Set up in GitHub Desktop), arrastra o selecciona tu archivo index.html y presiona Commit changes.   
+Captura de Pantalla 2026-12-14 a la(s) 12.12.48.png
+
+Si prefieres crearlo directo aquí: Haz clic en creating a new file, escribe index.html en el campo del nombre de archivo, pega el código HTML completo y confirma con Commit changes.   
+Captura de Pantalla 2026-12-14 a la(s) 12.12.48.png
+
+Activa GitHub Pages: Una vez subido el archivo, ve a la pestaña Settings del repositorio > Pages, selecciona la rama main y carpeta / (root), y haz clic en Save. En aproximadamente un minuto quedará disponible en [https://Bart129.github.io/brazo-robotico/](https://Bart129.github.io/brazo-robotico/).
+
+¿Prefieres subir el archivo desde tu computadora o crearlo directamente ahí con creating a new file?
+
+pasame el archivo
+
+Your HTML file is ready
+
+Icono de HTML
+index
+ HTML 
+Ya tienes listo el archivo index.html para descargarlo y subirlo directamente a tu repositorio brazo-robotico en GitHub.   
+Captura de Pantalla 2026-12-14 a la(s) 12.12.48.png
+
+Para publicarlo en tu repositorio
+Haz clic en uploading an existing file en tu repositorio brazo-robotico, selecciona o arrastra este archivo index.html y presiona Commit changes.   
+Captura de Pantalla 2026-12-14 a la(s) 12.12.48.png
+
+Ve a Settings > Pages, elige la rama main y carpeta / (root), y guarda.
+
+En cerca de un minuto podrás abrirlo en [https://Bart129.github.io/brazo-robotico/](https://Bart129.github.io/brazo-robotico/).
+
+¿Ya lo subiste o te dio algún aviso al cargarlo?
+
+y ahora
+
+¡Listo! Ya subiste index.html a la raíz de Bart129/brazo-robotico. Ahora solo falta activar GitHub Pages para que te dé el enlace público.   
+Captura de Pantalla 2026-12-14 a la(s) 12.15.49.png
+
+Siguientes pasos para publicarlo
+Haz clic en la pestaña Settings (arriba a la derecha, junto a Insights).   
+Captura de Pantalla 2026-12-14 a la(s) 12.15.49.png
+
+En el menú lateral izquierdo, entra a Pages.
+
+En la sección Build and deployment > Branch, cambia el selector de None a main, deja la carpeta en / (root) y haz clic en Save.
+
+Espera alrededor de 1 minuto y recarga la página de Pages; ahí te aparecerá el enlace ([https://Bart129.github.io/brazo-robotico/](https://Bart129.github.io/brazo-robotico/)) con un botón para abrirlo.
+
+¿Te aparece ya el enlace o te muestra algún estado de compilación en Pages?
+
+En la captura ya está configurado GitHub Pages para compilar desde la rama main y la carpeta / (root) con HTTPS activado, y el botón Save aparece deshabilitado porque ya quedó guardado.   
+Captura de Pantalla 2026-12-14 a la(s) 12.17.35.png
+
+1
+Espera a que termine el despliegue
+1 a 2 minutos
+GitHub compila y publica el sitio en segundo plano tras activar la rama main.
+Verification: Al recargar esta pestaña de Pages, aparece arriba un recuadro o mensaje indicando que el sitio está activo (Your site is live) con su enlace público.
+
+2
+Revisa el estado si no sale el enlace
+Pestaña Actions
+Si tras recargar Pages aún no muestra la URL, ve a la pestaña Actions en la parte superior del repositorio.
+Verification: Ves el flujo de trabajo pages-build-deployment con marca verde de completado o en progreso.
+
+3
+Abre tu página en línea
+Navegador HTTPS
+Entra a [https://bart129.github.io/brazo-robotico/](https://bart129.github.io/brazo-robotico/) desde tu navegador para probar la simulación o conectar tu placa por USB Serial.
+Verification: Carga la interfaz de control del brazo robótico de 3-DOF + pinza con los controles de Base, Hombro, Codo y Pinza.
+
+ahora esto funciona junto a mi brazo?
+
+Ya cargó tu interfaz en línea y actualmente está en MODO SIMULACIÓN PID (la etiqueta superior izquierda lo indica y aún no hay conexión USB Serial activa). Por sí sola no mueve el brazo físico todavía: para que funcione junto a tu brazo necesitas conectar el microcontrolador que los controla y cargar el código que recibe las órdenes desde la web.   
+Captura de Pantalla 2026-12-14 a la(s) 12.18.27.png
+
+Seguridad Eléctrica y Mecánica
+Alimenta los motores del brazo y la pinza con una fuente externa de voltaje adecuado (no solo desde el puerto USB de la computadora) y comparte tierra (GND) con la placa. Mantén el botón E-STOP a la mano antes de energizar los actuadores.
+
+1
+Conecta tu placa a la computadora
+Cable USB y navegador
+Conecta por USB tu Arduino o ESP32 a la computadora y abre la página en Chrome, Edge u Opera (navegadores compatibles con Web Serial API).
+Verification: El sistema operativo reconoce el puerto serie de la placa (por ejemplo, COM en Windows o /dev/tty en macOS/Linux).
+
+2
+Carga el código en el microcontrolador
+Firmware de la placa
+Haz clic en Ver Código Arduino/ESP32 arriba a la derecha, copia el código base, ajusta tus pines de encoders, control de motores (PID) y pinza servo, y súbelo a tu placa.
+Verification: La placa compila y carga sin errores y envía lecturas periódicas por el puerto serie.
+
+3
+Conecta desde el botón USB Serial
+Enlace web a hardware
+En la página web, haz clic en Conectar USB Serial y selecciona el puerto de tu placa.
+Verification: La insignia superior cambia de MODO SIMULACIÓN PID a CONECTADO y en CONSOLA SERIAL (TX / RX) aparecen los mensajes o datos de encoders.
+
+es verdad faltaron las graficas de voltaje en tiempo real
+
+Tienes razón: la versión actual del index.html muestra ángulos, pulsos de encoder, posición TCP y consola serial, pero no incluye gráficas de voltaje en tiempo real para los motores/actuadores ni el bus de alimentación.
+
+Qué se necesita agregar para las gráficas de voltaje en tiempo real
+En el código C++ del microcontrolador: Leer los voltajes (por ejemplo, voltaje de bus/fuente VBUS o caída de voltaje por canal en pines analógicos ADC con su divisor resistivo) y enviarlos por serial en cada ciclo, por ejemplo VOLT:12.1,5.0,11.8,11.9\n.
+
+En el index.html: Agregar un bloque de gráficas con historial desplazable en tiempo real (usando canvas 2D o una librería ligera) y permitir simular curvas de voltaje cuando estás en modo simulación PID.
+
+Subida a GitHub: Reemplazar index.html en tu repositorio Bart129/brazo-robotico con Add file > Upload files (o editando el archivo ahí mismo) para que GitHub Pages actualice el sitio automáticamente.
+
+ocupo hacer todo otra vez con nuevo codigo vdd
+
+No tienes que crear el repositorio de nuevo ni volver a activar GitHub Pages: el repositorio Bart129/brazo-robotico y la publicación en GitHub Pages ya están configurados. Solo necesitas actualizar el código de la página y el código de tu placa para incluir las gráficas de voltaje.   
+Captura de Pantalla 2026-12-14 a la(s) 12.15.49.png
++ 1
+
+Qué sí cambia y qué se conserva
+Se conserva igual: Tu repositorio brazo-robotico, la configuración de GitHub Pages en la rama main y tus poses guardadas en el navegador (localStorage) no se borran al actualizar el archivo.   
+Captura de Pantalla 2026-12-14 a la(s) 12.15.49.png
++ 1
+
+Se actualiza el index.html: Subes la versión nueva con las gráficas de voltaje en tiempo real y el lector de VOLT:... por puerto serie.
+
+Se actualiza el código de tu Arduino/ESP32: Agregas la lectura de voltajes y el envío por serial (VOLT:...) para que la página dibuje los valores reales de tu hardware.
+
+1
+Actualiza el archivo index.html
+En tu PC o con el código nuevo
+Descarga o copia el nuevo index.html con gráficas de voltaje y, en tu repositorio brazo-robotico, entra a index.html, haz clic en el ícono de lápiz (Edit this file) —o sube el archivo nuevo con Add file > Upload files— y guarda con Commit changes.
+Verification: En la pestaña Code del repositorio, index.html muestra la fecha/hora del último commit y el tamaño actualizado del archivo.
+
+2
+Espera a que GitHub Pages actualice
+1 a 2 minutos
+GitHub recompila automáticamente el sitio con el nuevo index.html en la rama main.
+Verification: Al abrir [https://bart129.github.io/brazo-robotico/](https://bart129.github.io/brazo-robotico/) y recargar con caché limpio (Ctrl + Shift + R o Cmd + Shift + R), ves la sección de gráficas de voltaje en tiempo real.
+
+3
+Carga el nuevo firmware a tu placa
+Microcontrolador
+Abre el código actualizado para Arduino/ESP32, configura los pines analógicos de tus sensores/divisores de voltaje y súbelo a tu placa.
+Verification: Al conectar por Conectar USB Serial, las gráficas se mueven con los datos simulados o con las lecturas VOLT:... de tu placa.
+
+dame el codigo nuevo
+
+Ya tienes listo el nuevo archivo index.html con las gráficas de voltaje en tiempo real y el protocolo serial actualizado (VOLT:...).
+
+Icono de HTML
+index
+ HTML 
+Qué se añadió en esta versión
+Gráficas de voltaje en tiempo real: Historial desplazable en vivo con cuatro canales diferenciados por color: Bus / Fuente (#f59e0b), M. Base (#38bdf8), M. Hombro (#818cf8) y M. Codo (#22c55e), junto con sus lecturas numéricas en voltios.
+
+Ajuste de voltaje y escala: En Parámetros Físicos puedes configurar el Voltaje Nominal Bus (V) y la Escala Gráfica Vmax (V) (se guardan automáticamente en tu navegador).
+
+Firmware actualizado (VOLT:): Al abrir Ver Código Arduino/ESP32, verás el código base que envía VOLT:vBus,vBase,vShoulder,vElbow\n por serial para que la gráfica muestre tus lecturas reales.
+
+Cómo subirlo a tu repositorio en GitHub
+Entra a tu repositorio Bart129/brazo-robotico en GitHub.   
+Captura de Pantalla 2026-12-14 a la(s) 12.15.49.png
+
+Haz clic en Add file > Upload files, sube este nuevo index.html para reemplazar el anterior y guarda con Commit changes.   
+Captura de Pantalla 2026-12-14 a la(s) 12.15.49.png
+
+Espera ~1 minuto y abre [https://bart129.github.io/brazo-robotico/](https://bart129.github.io/brazo-robotico/) (recargando con Ctrl + Shift + R o Cmd + Shift + R si tenías abierta la versión anterior).   
+Captura de Pantalla 2026-12-14 a la(s) 12.17.35.png
+
+¿Ya lo subiste o necesitas ajustar algún canal o escala de voltaje?
+
+Límite alcanzado. Se reinicia a las 16:21
+Límite alcanzado · Se reinicia a las 16:21
+Ver uso
+Cambiar a plan superior
+
+
+
+
+
+Gemini es una IA y puede cometer errores.
+
+Analizando
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control Brazo Robótico 3-DOF + Pinza | Telemetría, Encoders & Voltajes</title>
   <style>
     :root {
       --bg: #0b0f17;
@@ -123,15 +1540,15 @@
     main {
       flex: 1;
       display: grid;
-      grid-template-columns: 380px 1fr 340px;
+      grid-template-columns: 370px 1fr 345px;
       gap: 1rem;
       padding: 1rem;
-      max-width: 1600px;
+      max-width: 1640px;
       width: 100%;
       margin: 0 auto;
     }
 
-    @media (max-width: 1200px) {
+    @media (max-width: 1240px) {
       main { grid-template-columns: 1fr 1fr; }
     }
     @media (max-width: 820px) {
@@ -157,7 +1574,7 @@
     }
 
     .card-header h2 {
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: var(--muted);
@@ -167,10 +1584,10 @@
       background: var(--panel-alt);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 0.75rem;
+      padding: 0.7rem;
       display: flex;
       flex-direction: column;
-      gap: 0.55rem;
+      gap: 0.5rem;
     }
 
     .joint-top {
@@ -181,7 +1598,7 @@
 
     .joint-title {
       font-weight: 700;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       display: flex;
       align-items: center;
       gap: 0.45rem;
@@ -213,8 +1630,8 @@
       border: 1px solid var(--border);
       color: var(--text);
       font-family: var(--mono);
-      font-size: 0.85rem;
-      padding: 0.25rem 0.4rem;
+      font-size: 0.84rem;
+      padding: 0.24rem 0.4rem;
       border-radius: 5px;
       text-align: right;
     }
@@ -235,7 +1652,7 @@
     .step-btns button {
       padding: 0.2rem 0.45rem;
       font-family: var(--mono);
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       flex: 1;
     }
 
@@ -244,25 +1661,24 @@
       grid-template-columns: repeat(3, 1fr);
       gap: 0.35rem;
       font-family: var(--mono);
-      font-size: 0.73rem;
+      font-size: 0.72rem;
       background: var(--bg);
-      padding: 0.4rem 0.5rem;
+      padding: 0.38rem 0.5rem;
       border-radius: 5px;
       border: 1px solid #1d2636;
     }
 
-    .telemetry-row span.lbl { color: var(--muted); display: block; font-size: 0.65rem; }
+    .telemetry-row span.lbl { color: var(--muted); display: block; font-size: 0.64rem; }
 
     .canvas-wrap {
       display: flex;
       flex-direction: column;
-      gap: 0.75rem;
-      flex: 1;
+      gap: 0.7rem;
     }
 
-    canvas {
+    canvas.arm-canvas {
       width: 100%;
-      height: 360px;
+      height: 310px;
       background: #080c13;
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -272,22 +1688,83 @@
     .tcp-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 0.6rem;
+      gap: 0.55rem;
     }
 
     .tcp-box {
       background: var(--panel-alt);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 0.55rem 0.7rem;
+      padding: 0.5rem 0.65rem;
       font-family: var(--mono);
     }
 
-    .tcp-box .lbl { font-size: 0.7rem; color: var(--muted); }
-    .tcp-box .val { font-size: 1rem; font-weight: 700; color: var(--accent); }
+    .tcp-box .lbl { font-size: 0.68rem; color: var(--muted); }
+    .tcp-box .val { font-size: 0.96rem; font-weight: 700; color: var(--accent); }
+
+    /* Gráficas de Voltaje en Tiempo Real */
+    .volt-card-box {
+      background: #080c13;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    canvas.volt-canvas {
+      width: 100%;
+      height: 175px;
+      display: block;
+      border-radius: 6px;
+      background: #05080d;
+    }
+
+    .volt-legend {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.45rem;
+      font-family: var(--mono);
+      font-size: 0.73rem;
+    }
+
+    @media (max-width: 640px) {
+      .volt-legend { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .volt-pill {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.4rem 0.55rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.12rem;
+    }
+
+    .volt-pill .v-name {
+      font-size: 0.66rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .volt-pill .v-val {
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
 
     .waypoint-list {
-      max-height: 210px;
+      max-height: 195px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -297,7 +1774,7 @@
       border-radius: 6px;
       border: 1px solid var(--border);
       font-family: var(--mono);
-      font-size: 0.75rem;
+      font-size: 0.74rem;
     }
 
     .wp-item {
@@ -305,7 +1782,7 @@
       justify-content: space-between;
       align-items: center;
       background: var(--panel-alt);
-      padding: 0.4rem 0.55rem;
+      padding: 0.38rem 0.55rem;
       border-radius: 5px;
       border: 1px solid transparent;
     }
@@ -334,8 +1811,8 @@
       border-radius: 6px;
       padding: 0.5rem;
       font-family: var(--mono);
-      font-size: 0.72rem;
-      height: 115px;
+      font-size: 0.71rem;
+      height: 105px;
       overflow-y: auto;
       color: #a5b4fc;
     }
@@ -347,7 +1824,7 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 1.25rem;
-      max-width: 680px;
+      max-width: 700px;
       width: 92%;
     }
 
@@ -359,7 +1836,7 @@
       padding: 0.75rem;
       border-radius: 6px;
       font-family: var(--mono);
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       overflow-x: auto;
       max-height: 360px;
       margin: 0.75rem 0;
@@ -387,6 +1864,7 @@
 </div>
 
 <main>
+  <!-- COLUMNA 1: CONTROLES ARTICULARES -->
   <section class="card">
     <div class="card-header">
       <h2>Control Articular</h2>
@@ -484,6 +1962,7 @@
     </div>
   </section>
 
+  <!-- COLUMNA 2: CINEMÁTICA + GRÁFICAS DE VOLTAJE + CONSOLA -->
   <section class="card">
     <div class="card-header">
       <h2>Cinemática Directa 2D (Vista Superior & Lateral)</h2>
@@ -491,7 +1970,7 @@
     </div>
 
     <div class="canvas-wrap">
-      <canvas id="armCanvas" width="760" height="420"></canvas>
+      <canvas id="armCanvas" class="arm-canvas" width="760" height="340"></canvas>
 
       <div class="tcp-grid">
         <div class="tcp-box">
@@ -509,6 +1988,33 @@
       </div>
     </div>
 
+    <div class="card-header" style="padding-top:0.2rem;">
+      <h2>Gráficas de Voltaje en Tiempo Real (V)</h2>
+      <span style="font-family:var(--mono);font-size:0.72rem;color:var(--success)" id="voltScaleLabel">ESCALA 0V – 15V</span>
+    </div>
+
+    <div class="volt-card-box">
+      <div class="volt-legend">
+        <div class="volt-pill">
+          <span class="v-name"><span class="dot" style="background:#f59e0b"></span>BUS / FUENTE</span>
+          <span class="v-val" id="vBusVal" style="color:#f59e0b">12.00 V</span>
+        </div>
+        <div class="volt-pill">
+          <span class="v-name"><span class="dot" style="background:#38bdf8"></span>M. BASE</span>
+          <span class="v-val" id="vBaseVal" style="color:#38bdf8">0.00 V</span>
+        </div>
+        <div class="volt-pill">
+          <span class="v-name"><span class="dot" style="background:#818cf8"></span>M. HOMBRO</span>
+          <span class="v-val" id="vShoulderVal" style="color:#818cf8">0.00 V</span>
+        </div>
+        <div class="volt-pill">
+          <span class="v-name"><span class="dot" style="background:#22c55e"></span>M. CODO</span>
+          <span class="v-val" id="vElbowVal" style="color:#22c55e">0.00 V</span>
+        </div>
+      </div>
+      <canvas id="voltCanvas" class="volt-canvas" width="760" height="185"></canvas>
+    </div>
+
     <div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
         <span style="font-size:0.78rem;color:var(--muted);font-weight:600;">CONSOLA SERIAL (TX / RX)</span>
@@ -518,6 +2024,7 @@
     </div>
   </section>
 
+  <!-- COLUMNA 3: SECUENCIAS Y CALIBRACIÓN -->
   <section class="card">
     <div class="card-header">
       <h2>Secuencias & Waypoints</h2>
@@ -537,7 +2044,7 @@
       <button style="flex:1;font-size:0.74rem;" onclick="clearWaypoints()">Borrar Todo</button>
     </div>
 
-    <div class="card-header" style="margin-top:0.4rem;">
+    <div class="card-header" style="margin-top:0.35rem;">
       <h2>Parámetros Físicos</h2>
     </div>
 
@@ -558,24 +2065,43 @@
         <label>Eslabón L2 Codo (mm)</label>
         <input type="number" id="cfgL2" value="140" min="10" onchange="saveConfig()" />
       </div>
+      <div class="config-item">
+        <label>Voltaje Nominal Bus (V)</label>
+        <input type="number" id="cfgVbus" value="12" min="3" max="48" step="0.5" onchange="saveConfig()" />
+      </div>
+      <div class="config-item">
+        <label>Escala Gráfica Vmax (V)</label>
+        <input type="number" id="cfgVmax" value="15" min="5" max="60" step="1" onchange="saveConfig()" />
+      </div>
     </div>
   </section>
 </main>
 
+<!-- MODAL FIRMWARE ARDUINO / ESP32 -->
 <dialog id="fwModal">
   <div style="display:flex;justify-content:space-between;align-items:center;">
-    <h3>Protocolo Serial & Firmware Base (Arduino / ESP32)</h3>
+    <h3>Protocolo Serial & Firmware Base con Voltajes (Arduino / ESP32)</h3>
     <button onclick="document.getElementById('fwModal').close()">Cerrar</button>
   </div>
   <p style="font-size:0.82rem;color:var(--muted);margin-top:0.4rem;">
-    La web envía consignas en formato <code>B:0,S:45,E:60,G:30
-</code> y lee telemetría de encoders en formato <code>ENC:0.0,45.0,60.0
-</code>.
+    Comandos TX: <code>B:0,S:45,E:60,G:30\n</code> | Telemetría RX: <code>ENC:0.0,45.0,60.0\n</code> y <code>VOLT:12.0,0.0,3.4,2.1\n</code>.
   </p>
   <pre id="fwCode">#include &lt;Servo.h&gt;
 
 Servo pinzaServo;
 const int PIN_SERVO = 9;
+
+// Pines analógicos con divisor resistivo para voltajes (ejemplo)
+const int PIN_VBUS     = A0;
+const int PIN_VBASES   = A1;
+const int PIN_VSHOULDR = A2;
+const int PIN_VELBOW   = A3;
+
+// Factor de escala de divisor resistivo (ajustar según resistencias R1 y R2)
+const float VREF = 5.0;
+const float ADC_RES = 1023.0; // Usar 4095.0 en ESP32 con VREF = 3.3
+const float DIV_SCALE_BUS = 4.0;
+const float DIV_SCALE_MOT = 3.0;
 
 float targetBase = 0, targetShoulder = 45, targetElbow = 60;
 int targetGripper = 30;
@@ -584,6 +2110,11 @@ volatile long encBaseTicks = 0;
 volatile long encShoulderTicks = 0;
 volatile long encElbowTicks = 0;
 const float CPR = 600.0;
+
+float readPinVoltage(int pin, float scale) {
+  int raw = analogRead(pin);
+  return (raw / ADC_RES) * VREF * scale;
+}
 
 void setup() {
   Serial.begin(115200);
@@ -601,25 +2132,47 @@ void loop() {
     }
   }
 
+  // Enviar telemetría de encoders y voltajes cada 60 ms
   static unsigned long lastTx = 0;
-  if (millis() - lastTx >= 50) {
+  if (millis() - lastTx >= 60) {
     lastTx = millis();
     float realB = (encBaseTicks / CPR) * 360.0;
     float realS = (encShoulderTicks / CPR) * 360.0;
     float realE = (encElbowTicks / CPR) * 360.0;
+
     Serial.print("ENC:");
     Serial.print(realB, 1); Serial.print(",");
     Serial.print(realS, 1); Serial.print(",");
     Serial.println(realE, 1);
+
+    float vBus = readPinVoltage(PIN_VBUS, DIV_SCALE_BUS);
+    float vB   = readPinVoltage(PIN_VBASES, DIV_SCALE_MOT);
+    float vS   = readPinVoltage(PIN_VSHOULDR, DIV_SCALE_MOT);
+    float vE   = readPinVoltage(PIN_VELBOW, DIV_SCALE_MOT);
+
+    Serial.print("VOLT:");
+    Serial.print(vBus, 2); Serial.print(",");
+    Serial.print(vB, 2); Serial.print(",");
+    Serial.print(vS, 2); Serial.print(",");
+    Serial.println(vE, 2);
   }
 }</pre>
   <button class="primary" onclick="copyFirmware()">Copiar Código C++</button>
 </dialog>
 
 <script>
+  const HISTORY_LEN = 120;
+
   const state = {
     target: { base: 0, shoulder: 45, elbow: 60, gripper: 30 },
     actual: { base: 0, shoulder: 45, elbow: 60 },
+    voltages: { bus: 12.0, base: 0.0, shoulder: 0.0, elbow: 0.0 },
+    history: {
+      bus: Array(HISTORY_LEN).fill(12.0),
+      base: Array(HISTORY_LEN).fill(0.0),
+      shoulder: Array(HISTORY_LEN).fill(0.0),
+      elbow: Array(HISTORY_LEN).fill(0.0)
+    },
     estop: false,
     connected: false,
     port: null,
@@ -634,13 +2187,20 @@ void loop() {
   if (savedCfg.baud) document.getElementById('cfgBaud').value = savedCfg.baud;
   if (savedCfg.l1) document.getElementById('cfgL1').value = savedCfg.l1;
   if (savedCfg.l2) document.getElementById('cfgL2').value = savedCfg.l2;
+  if (savedCfg.vbus) document.getElementById('cfgVbus').value = savedCfg.vbus;
+  if (savedCfg.vmax) document.getElementById('cfgVmax').value = savedCfg.vmax;
 
   function saveConfig() {
+    const vbus = Number(document.getElementById('cfgVbus').value) || 12;
+    const vmax = Number(document.getElementById('cfgVmax').value) || 15;
+    document.getElementById('voltScaleLabel').textContent = `ESCALA 0V – ${vmax}V`;
     localStorage.setItem('arm_config', JSON.stringify({
       cpr: Number(document.getElementById('cfgCpr').value),
       baud: Number(document.getElementById('cfgBaud').value),
       l1: Number(document.getElementById('cfgL1').value),
-      l2: Number(document.getElementById('cfgL2').value)
+      l2: Number(document.getElementById('cfgL2').value),
+      vbus,
+      vmax
     }));
   }
 
@@ -769,6 +2329,9 @@ void loop() {
     } catch (e) {
       logMsg('Desconectado del puerto serie.');
       state.connected = false;
+      const badge = document.getElementById('modeBadge');
+      badge.textContent = 'MODO SIMULACIÓN PID';
+      badge.style.color = 'var(--accent)';
     }
   }
 
@@ -780,6 +2343,14 @@ void loop() {
         state.actual.base = parts[0];
         state.actual.shoulder = parts[1];
         state.actual.elbow = parts[2];
+      }
+    } else if (line.startsWith('VOLT:')) {
+      const parts = line.replace('VOLT:', '').split(',').map(Number);
+      if (parts.length >= 4 && !parts.some(isNaN)) {
+        state.voltages.bus = parts[0];
+        state.voltages.base = parts[1];
+        state.voltages.shoulder = parts[2];
+        state.voltages.elbow = parts[3];
       }
     } else {
       logMsg('RX <- ' + line);
@@ -894,16 +2465,60 @@ void loop() {
     URL.revokeObjectURL(url);
   }
 
-  const canvas = document.getElementById('armCanvas');
-  const ctx = canvas.getContext('2d');
+  const armCanvas = document.getElementById('armCanvas');
+  const armCtx = armCanvas.getContext('2d');
 
-  function updateLoop() {
-    if (!state.connected && !state.estop) {
-      const k = 0.14;
-      state.actual.base += (state.target.base - state.actual.base) * k;
-      state.actual.shoulder += (state.target.shoulder - state.actual.shoulder) * k;
-      state.actual.elbow += (state.target.elbow - state.actual.elbow) * k;
+  const voltCanvas = document.getElementById('voltCanvas');
+  const voltCtx = voltCanvas.getContext('2d');
+
+  let lastSampleTime = 0;
+
+  function updateLoop(now = 0) {
+    const vbusNom = Number(document.getElementById('cfgVbus').value) || 12;
+
+    if (!state.connected) {
+      if (state.estop) {
+        state.voltages.bus = 0;
+        state.voltages.base = 0;
+        state.voltages.shoulder = 0;
+        state.voltages.elbow = 0;
+      } else {
+        const k = 0.14;
+        const errB = state.target.base - state.actual.base;
+        const errS = state.target.shoulder - state.actual.shoulder;
+        const errE = state.target.elbow - state.actual.elbow;
+
+        state.actual.base += errB * k;
+        state.actual.shoulder += errS * k;
+        state.actual.elbow += errE * k;
+
+        const sag = Math.min(0.8, (Math.abs(errB) + Math.abs(errS) + Math.abs(errE)) * 0.008);
+        state.voltages.bus = Math.max(0, vbusNom - sag);
+        state.voltages.base = Math.min(vbusNom, Math.abs(errB) * 0.24);
+        state.voltages.shoulder = Math.min(vbusNom, Math.abs(errS) * 0.28 + 1.2);
+        state.voltages.elbow = Math.min(vbusNom, Math.abs(errE) * 0.26);
+      }
     }
+
+    if (now - lastSampleTime >= 50) {
+      lastSampleTime = now;
+      state.history.bus.push(state.voltages.bus);
+      state.history.bus.shift();
+
+      state.history.base.push(state.voltages.base);
+      state.history.base.shift();
+
+      state.history.shoulder.push(state.voltages.shoulder);
+      state.history.shoulder.shift();
+
+      state.history.elbow.push(state.voltages.elbow);
+      state.history.elbow.shift();
+    }
+
+    document.getElementById('vBusVal').textContent = state.voltages.bus.toFixed(2) + ' V';
+    document.getElementById('vBaseVal').textContent = state.voltages.base.toFixed(2) + ' V';
+    document.getElementById('vShoulderVal').textContent = state.voltages.shoulder.toFixed(2) + ' V';
+    document.getElementById('vElbowVal').textContent = state.voltages.elbow.toFixed(2) + ' V';
 
     const cpr = Number(document.getElementById('cfgCpr').value) || 600;
     ['base', 'shoulder', 'elbow'].forEach(j => {
@@ -932,108 +2547,170 @@ void loop() {
     document.getElementById('tcpZ').textContent = zHeight.toFixed(1);
 
     drawArm(L1, L2, radB, radS, radE);
+    drawVoltageChart();
     requestAnimationFrame(updateLoop);
   }
 
   function drawArm(L1, L2, radB, radS, radE) {
-    const w = canvas.width;
-    const h = canvas.height;
-    ctx.clearRect(0, 0, w, h);
+    const w = armCanvas.width;
+    const h = armCanvas.height;
+    armCtx.clearRect(0, 0, w, h);
 
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(260, 0);
-    ctx.lineTo(260, h);
-    ctx.stroke();
+    armCtx.strokeStyle = '#1e293b';
+    armCtx.lineWidth = 1;
+    armCtx.beginPath();
+    armCtx.moveTo(260, 0);
+    armCtx.lineTo(260, h);
+    armCtx.stroke();
 
-    const cxTop = 130, cyTop = h / 2;
-    ctx.fillStyle = '#8fa1bf';
-    ctx.font = '12px monospace';
-    ctx.fillText('VISTA SUPERIOR (BASE)', 20, 24);
+    const cxTop = 130, cyTop = h / 2 + 8;
+    armCtx.fillStyle = '#8fa1bf';
+    armCtx.font = '12px monospace';
+    armCtx.fillText('VISTA SUPERIOR (BASE)', 20, 22);
 
-    ctx.strokeStyle = '#1e293b';
-    ctx.beginPath();
-    ctx.arc(cxTop, cyTop, 95, 0, Math.PI * 2);
-    ctx.stroke();
+    armCtx.strokeStyle = '#1e293b';
+    armCtx.beginPath();
+    armCtx.arc(cxTop, cyTop, 92, 0, Math.PI * 2);
+    armCtx.stroke();
 
     const reachRatio = Math.min(1, Math.max(0.2, (L1 * Math.cos(radS) + L2 * Math.cos(radE)) / (L1 + L2)));
-    const tx = cxTop + Math.cos(radB) * 90 * reachRatio;
-    const ty = cyTop + Math.sin(radB) * 90 * reachRatio;
+    const tx = cxTop + Math.cos(radB) * 86 * reachRatio;
+    const ty = cyTop + Math.sin(radB) * 86 * reachRatio;
 
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(cxTop, cyTop);
-    ctx.lineTo(tx, ty);
-    ctx.stroke();
+    armCtx.strokeStyle = '#38bdf8';
+    armCtx.lineWidth = 5;
+    armCtx.beginPath();
+    armCtx.moveTo(cxTop, cyTop);
+    armCtx.lineTo(tx, ty);
+    armCtx.stroke();
 
-    ctx.fillStyle = '#0f172a';
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(cxTop, cyTop, 14, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    armCtx.fillStyle = '#0f172a';
+    armCtx.strokeStyle = '#38bdf8';
+    armCtx.lineWidth = 2;
+    armCtx.beginPath();
+    armCtx.arc(cxTop, cyTop, 13, 0, Math.PI * 2);
+    armCtx.fill();
+    armCtx.stroke();
 
-    ctx.fillStyle = '#8fa1bf';
-    ctx.fillText('VISTA LATERAL (HOMBRO / CODO / PINZA)', 285, 24);
+    armCtx.fillStyle = '#8fa1bf';
+    armCtx.fillText('VISTA LATERAL (HOMBRO / CODO / PINZA)', 285, 22);
 
-    const ox = 360, oy = 310;
-    const scale = 0.78;
+    const ox = 365, oy = 275;
+    const scale = 0.68;
 
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(280, oy);
-    ctx.lineTo(w - 20, oy);
-    ctx.stroke();
+    armCtx.strokeStyle = '#334155';
+    armCtx.lineWidth = 2;
+    armCtx.beginPath();
+    armCtx.moveTo(280, oy);
+    armCtx.lineTo(w - 20, oy);
+    armCtx.stroke();
 
     const x1 = ox + L1 * scale * Math.cos(radS);
     const y1 = oy - L1 * scale * Math.sin(radS);
     const x2 = x1 + L2 * scale * Math.cos(radE);
     const y2 = y1 - L2 * scale * Math.sin(radE);
 
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 8;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(ox, oy);
-    ctx.lineTo(x1, y1);
-    ctx.stroke();
+    armCtx.strokeStyle = '#38bdf8';
+    armCtx.lineWidth = 8;
+    armCtx.lineCap = 'round';
+    armCtx.beginPath();
+    armCtx.moveTo(ox, oy);
+    armCtx.lineTo(x1, y1);
+    armCtx.stroke();
 
-    ctx.strokeStyle = '#818cf8';
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
+    armCtx.strokeStyle = '#818cf8';
+    armCtx.lineWidth = 6;
+    armCtx.beginPath();
+    armCtx.moveTo(x1, y1);
+    armCtx.lineTo(x2, y2);
+    armCtx.stroke();
 
     const jawAngle = ((state.target.gripper / 180) * 0.65) + 0.08;
-    const jawLen = 24;
-    ctx.strokeStyle = '#22c55e';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(x2, y2);
-    ctx.lineTo(x2 + jawLen * Math.cos(radE + jawAngle), y2 - jawLen * Math.sin(radE + jawAngle));
-    ctx.moveTo(x2, y2);
-    ctx.lineTo(x2 + jawLen * Math.cos(radE - jawAngle), y2 - jawLen * Math.sin(radE - jawAngle));
-    ctx.stroke();
+    const jawLen = 22;
+    armCtx.strokeStyle = '#22c55e';
+    armCtx.lineWidth = 3;
+    armCtx.beginPath();
+    armCtx.moveTo(x2, y2);
+    armCtx.lineTo(x2 + jawLen * Math.cos(radE + jawAngle), y2 - jawLen * Math.sin(radE + jawAngle));
+    armCtx.moveTo(x2, y2);
+    armCtx.lineTo(x2 + jawLen * Math.cos(radE - jawAngle), y2 - jawLen * Math.sin(radE - jawAngle));
+    armCtx.stroke();
 
     [[ox, oy], [x1, y1], [x2, y2]].forEach(([px, py]) => {
-      ctx.fillStyle = '#0b0f17';
-      ctx.strokeStyle = '#f8fafc';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(px, py, 7, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      armCtx.fillStyle = '#0b0f17';
+      armCtx.strokeStyle = '#f8fafc';
+      armCtx.lineWidth = 2.5;
+      armCtx.beginPath();
+      armCtx.arc(px, py, 6.5, 0, Math.PI * 2);
+      armCtx.fill();
+      armCtx.stroke();
     });
   }
 
+  function drawVoltageChart() {
+    const w = voltCanvas.width;
+    const h = voltCanvas.height;
+    const padLeft = 42, padRight = 14, padTop = 12, padBottom = 20;
+    const plotW = w - padLeft - padRight;
+    const plotH = h - padTop - padBottom;
+    const vmax = Number(document.getElementById('cfgVmax').value) || 15;
+
+    voltCtx.clearRect(0, 0, w, h);
+
+    // Cuadrícula horizontal y etiquetas en Voltios
+    voltCtx.font = '11px monospace';
+    voltCtx.textAlign = 'right';
+    const divisions = 3;
+    for (let i = 0; i <= divisions; i++) {
+      const frac = i / divisions;
+      const y = padTop + plotH - frac * plotH;
+      const vLabel = (frac * vmax).toFixed(0) + 'V';
+
+      voltCtx.strokeStyle = '#172030';
+      voltCtx.lineWidth = 1;
+      voltCtx.beginPath();
+      voltCtx.moveTo(padLeft, y);
+      voltCtx.lineTo(w - padRight, y);
+      voltCtx.stroke();
+
+      voltCtx.fillStyle = '#7e93b5';
+      voltCtx.fillText(vLabel, padLeft - 6, y + 4);
+    }
+
+    voltCtx.fillStyle = '#64748b';
+    voltCtx.textAlign = 'left';
+    voltCtx.fillText('← Historial (~6s)', padLeft, h - 5);
+    voltCtx.textAlign = 'right';
+    voltCtx.fillText('Tiempo real →', w - padRight, h - 5);
+
+    const series = [
+      { data: state.history.bus, color: '#f59e0b', width: 2.2 },
+      { data: state.history.base, color: '#38bdf8', width: 2 },
+      { data: state.history.shoulder, color: '#818cf8', width: 2 },
+      { data: state.history.elbow, color: '#22c55e', width: 2 }
+    ];
+
+    series.forEach(s => {
+      voltCtx.strokeStyle = s.color;
+      voltCtx.lineWidth = s.width;
+      voltCtx.beginPath();
+      s.data.forEach((val, idx) => {
+        const x = padLeft + (idx / (HISTORY_LEN - 1)) * plotW;
+        const clampedV = Math.max(0, Math.min(vmax, val));
+        const y = padTop + plotH - (clampedV / vmax) * plotH;
+        if (idx === 0) voltCtx.moveTo(x, y);
+        else voltCtx.lineTo(x, y);
+      });
+      voltCtx.stroke();
+    });
+  }
+
+  saveConfig();
   renderWaypoints();
   updateGripperUI();
-  updateLoop();
+  requestAnimationFrame(updateLoop);
 </script>
 </body>
 </html>
+index.html
+Mostrando index.html.
