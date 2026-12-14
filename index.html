@@ -1,2376 +1,1298 @@
-HTML
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Control Brazo Robótico 3-DOF + Pinza | Telemetría & Encoders</title>
-  <style>
-    :root {
-      --bg: #0b0f17;
-      --panel: #131a26;
-      --panel-alt: #192233;
-      --border: #263248;
-      --text: #e6edf7;
-      --muted: #8fa1bf;
-      --accent: #38bdf8;
-      --accent-2: #818cf8;
-      --success: #22c55e;
-      --warning: #f59e0b;
-      --danger: #ef4444;
-      --mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brazo robótico 3-DOF + Pinza | Telemetría Real</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --panel: #131a26;
+    --panel-alt: #192233;
+    --border: #263248;
+    --text: #e6edf7;
+    --muted: #8fa1bf;
+    --accent: #38bdf8;
+    --accent-2: #818cf8;
+    --success: #22c55e;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
 
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--sans);
-      line-height: 1.45;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.45;
+    min-height: 100vh;
+    padding-bottom: 92px;
+  }
 
-    /* Header */
-    header {
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-      padding: 0.85rem 1.25rem;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-    }
+  .pagina {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-    }
+  header {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
 
-    .brand h1 {
-      font-size: 1.05rem;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-    }
+  header h1 {
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
 
-    .badge {
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      padding: 0.2rem 0.55rem;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--panel-alt);
-      color: var(--accent);
-    }
+  .badge {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--panel-alt);
+    color: var(--warning);
+  }
 
-    .top-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.5rem;
-    }
+  .badge.ok {
+    color: var(--success);
+    border-color: rgba(34, 197, 94, 0.45);
+  }
 
-    button {
-      font-family: var(--sans);
-      font-size: 0.82rem;
-      font-weight: 600;
-      padding: 0.48rem 0.85rem;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--panel-alt);
-      color: var(--text);
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
+  .badge.alert {
+    color: var(--danger);
+    border-color: rgba(239, 68, 68, 0.55);
+  }
 
-    button:hover { border-color: var(--accent); background: #202c42; }
-    button:active { transform: translateY(1px); }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
 
-    button.primary {
-      background: var(--accent);
-      color: #06101d;
-      border-color: var(--accent);
-    }
-    button.primary:hover { background: #67cdfa; }
+  @media (max-width: 860px) {
+    .grid-2 { grid-template-columns: 1fr; }
+  }
 
-    button.success {
-      background: rgba(34, 197, 94, 0.15);
-      color: var(--success);
-      border-color: rgba(34, 197, 94, 0.4);
-    }
+  .caja {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
 
-    button.danger {
-      background: var(--danger);
-      color: #fff;
-      border-color: var(--danger);
-      font-weight: 700;
-      letter-spacing: 0.03em;
-    }
-    button.danger:hover { background: #dc2626; }
+  .caja h2 {
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
 
-    .status-banner {
-      background: rgba(245, 158, 11, 0.12);
-      border-bottom: 1px solid rgba(245, 158, 11, 0.35);
-      color: #fcd34d;
-      font-size: 0.8rem;
-      padding: 0.45rem 1.25rem;
-      display: none;
-    }
+  .caja h2 .num {
+    color: var(--accent);
+    margin-right: 6px;
+    font-family: var(--mono);
+  }
 
-    /* Main Grid */
-    main {
-      flex: 1;
-      display: grid;
-      grid-template-columns: 380px 1fr 340px;
-      gap: 1rem;
-      padding: 1rem;
-      max-width: 1600px;
-      width: 100%;
-      margin: 0 auto;
-    }
+  .fila {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
 
-    @media (max-width: 1200px) {
-      main { grid-template-columns: 1fr 1fr; }
-    }
-    @media (max-width: 820px) {
-      main { grid-template-columns: 1fr; }
-    }
+  button {
+    font: inherit;
+    font-size: 0.86rem;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 13px;
+    cursor: pointer;
+    background: var(--panel-alt);
+    color: var(--text);
+    transition: all 0.14s ease;
+  }
 
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.9rem;
-    }
+  button:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: #202c42;
+  }
 
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 0.6rem;
-    }
+  button:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+  }
 
-    .card-header h2 {
-      font-size: 0.92rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
-    }
+  .azul {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #06101d;
+  }
+  .azul:hover:not(:disabled) { background: #67cdfa; }
 
-    /* Joint Control Block */
-    .joint-box {
-      background: var(--panel-alt);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.75rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.55rem;
-    }
+  .verde {
+    background: rgba(34, 197, 94, 0.18);
+    border-color: rgba(34, 197, 94, 0.45);
+    color: var(--success);
+  }
 
-    .joint-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
+  .rojo {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: rgba(239, 68, 68, 0.45);
+    color: #fca5a5;
+  }
 
-    .joint-title {
-      font-weight: 700;
-      font-size: 0.9rem;
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
-    }
+  .elegido {
+    border-color: var(--accent) !important;
+    background: rgba(56, 189, 248, 0.16) !important;
+    color: var(--accent) !important;
+  }
 
-    .joint-tag {
-      font-family: var(--mono);
-      font-size: 0.68rem;
-      padding: 0.1rem 0.4rem;
-      border-radius: 4px;
-      background: rgba(56, 189, 248, 0.14);
-      color: var(--accent);
-    }
+  .msg {
+    font-size: 0.84rem;
+    color: var(--muted);
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: var(--bg);
+    border: 1px solid #1d283b;
+  }
 
-    .joint-tag.servo {
-      background: rgba(129, 140, 248, 0.16);
-      color: var(--accent-2);
-    }
+  .msg.ok { color: var(--success); border-color: rgba(34, 197, 94, 0.35); }
+  .msg.error { color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.1); }
+  .msg.warn { color: #fcd34d; border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.1); }
+  .oculto { display: none; }
 
-    .num-group {
-      display: flex;
-      align-items: center;
-      gap: 0.3rem;
-    }
+  .sub {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
 
-    input[type="number"] {
-      width: 68px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      font-family: var(--mono);
-      font-size: 0.85rem;
-      padding: 0.25rem 0.4rem;
-      border-radius: 5px;
-      text-align: right;
-    }
+  .grados {
+    display: grid;
+    grid-template-columns: 92px 84px 1fr;
+    gap: 8px;
+    align-items: center;
+  }
 
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
+  .grados .ang {
+    font-family: var(--mono);
+    font-size: 1.1rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
 
-    .step-btns {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.25rem;
-    }
+  input[type="number"] {
+    font-family: var(--mono);
+    font-size: 0.86rem;
+    padding: 7px 9px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--bg);
+    color: var(--text);
+    width: 90px;
+  }
 
-    .step-btns button {
-      padding: 0.2rem 0.45rem;
-      font-family: var(--mono);
-      font-size: 0.74rem;
-      flex: 1;
-    }
+  .diag-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
 
-    .telemetry-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 0.35rem;
-      font-family: var(--mono);
-      font-size: 0.73rem;
-      background: var(--bg);
-      padding: 0.4rem 0.5rem;
-      border-radius: 5px;
-      border: 1px solid #1d2636;
-    }
+  @media (max-width: 640px) {
+    .diag-grid { grid-template-columns: 1fr; }
+  }
 
-    .telemetry-row span.lbl { color: var(--muted); display: block; font-size: 0.65rem; }
+  .diag-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 10px;
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
 
-    /* Canvas Area */
-    .canvas-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-      flex: 1;
-    }
+  .diag-card.warn-state {
+    border-color: var(--warning);
+    background: rgba(245, 158, 11, 0.08);
+  }
 
-    canvas {
-      width: 100%;
-      height: 360px;
-      background: #080c13;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      display: block;
-    }
+  .diag-card.err-state {
+    border-color: var(--danger);
+    background: rgba(239, 68, 68, 0.12);
+  }
 
-    .tcp-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 0.6rem;
-    }
+  .diag-title { font-weight: 700; font-size: 0.82rem; }
+  .diag-sub { color: var(--muted); font-size: 0.71rem; }
 
-    .tcp-box {
-      background: var(--panel-alt);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 0.55rem 0.7rem;
-      font-family: var(--mono);
-    }
+  .graf {
+    position: relative;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
 
-    .tcp-box .lbl { font-size: 0.7rem; color: var(--muted); }
-    .tcp-box .val { font-size: 1rem; font-weight: 700; color: var(--accent); }
+  .graf .tit {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    margin-bottom: 4px;
+    gap: 8px;
+  }
 
-    /* Sequences & Config */
-    .waypoint-list {
-      max-height: 210px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 0.4rem;
-      background: var(--bg);
-      padding: 0.5rem;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      font-family: var(--mono);
-      font-size: 0.75rem;
-    }
+  .graf .tit span {
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    font-variant-numeric: tabular-nums;
+  }
 
-    .wp-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: var(--panel-alt);
-      padding: 0.4rem 0.55rem;
-      border-radius: 5px;
-      border: 1px solid transparent;
-    }
+  .graf canvas {
+    width: 100%;
+    height: 120px;
+    display: block;
+    background: #06090f;
+    border-radius: 6px;
+  }
 
-    .wp-item.active { border-color: var(--success); }
+  .graf .tip {
+    position: absolute;
+    pointer-events: none;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-family: var(--mono);
+    font-size: 0.73rem;
+    color: var(--text);
+    display: none;
+    white-space: nowrap;
+    z-index: 10;
+  }
 
-    .config-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.5rem;
-      font-size: 0.78rem;
-    }
+  #lista {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    padding-left: 20px;
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
 
-    .config-item {
-      display: flex;
-      flex-direction: column;
-      gap: 0.2rem;
-    }
+  #lista button {
+    padding: 2px 8px;
+    font-size: 0.74rem;
+    margin-left: 6px;
+  }
 
-    .config-item label { color: var(--muted); font-size: 0.72rem; }
-    .config-item input { width: 100%; text-align: left; }
+  details {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+  }
 
-    .serial-log {
-      background: #06090f;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 0.5rem;
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      height: 115px;
-      overflow-y: auto;
-      color: #a5b4fc;
-    }
+  details summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
 
-    dialog {
-      margin: auto;
-      background: var(--panel);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1.25rem;
-      max-width: 680px;
-      width: 92%;
-    }
+  #log {
+    margin-top: 10px;
+    height: 150px;
+    overflow: auto;
+    border: 1px solid var(--border);
+    background: #06090f;
+    color: #cbd5e1;
+    font: 12px var(--mono);
+    padding: 8px;
+    white-space: pre-wrap;
+    border-radius: 6px;
+  }
 
-    dialog::backdrop { background: rgba(0, 0, 0, 0.72); }
-
-    pre {
-      background: #06090f;
-      border: 1px solid var(--border);
-      padding: 0.75rem;
-      border-radius: 6px;
-      font-family: var(--mono);
-      font-size: 0.75rem;
-      overflow-x: auto;
-      max-height: 360px;
-      margin: 0.75rem 0;
-      color: #e2e8f0;
-    }
-  </style>
+  #apagar {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    padding: 12px 20px;
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #fff;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    z-index: 30;
+  }
+</style>
 </head>
 <body>
+<div class="pagina">
+  <header>
+    <div>
+      <h1>Brazo robótico 3-DOF + Pinza</h1>
+      <div style="font-size:0.78rem;color:var(--muted)">Telemetría 100% real por USB Serial · Detección de atoro y giro inverso</div>
+    </div>
+    <span class="badge" id="badgeConexion">DESCONECTADO (SIN SIMULACIÓN AL CONECTAR)</span>
+  </header>
 
-<header>
-  <div class="brand">
-    <h1>BRAZO ROBÓTICO 3-DOF + PINZA</h1>
-    <span class="badge" id="modeBadge">MODO SIMULACIÓN PID</span>
-  </div>
-  <div class="top-actions">
-    <button id="btnSerial" class="primary">Conectar USB Serial</button>
-    <button id="btnHome">HOME (0°)</button>
-    <button id="btnFirmware">Ver Código Arduino/ESP32</button>
-    <button id="btnEstop" class="danger">E-STOP</button>
-  </div>
-</header>
+  <div class="grid-2">
+    <!-- 1. CONECTAR Y ENCENDER -->
+    <div class="caja">
+      <h2><span class="num">1</span> Conexión y encendido</h2>
+      <div class="fila">
+        <button class="azul" id="btnConectar">Conectar</button>
+        <button class="verde" id="btnEncender" disabled>Encender</button>
+        <button class="rojo" id="btnParo" disabled>Paro</button>
+      </div>
+      <div class="msg" id="msgEstado">Cierra el Arduino IDE y presiona Conectar. Al conectar solo se muestran datos reales del brazo.</div>
+    </div>
 
-<div class="status-banner" id="securityBanner">
-  Aviso: Web Serial API requiere HTTPS (como GitHub Pages) o localhost. Actualmente estás en modo simulación local.
+    <!-- 2. MODO -->
+    <div class="caja">
+      <h2><span class="num">2</span>Modo y velocidad</h2>
+      <div class="fila">
+        <button class="elegido" id="btnManual" disabled>Manual</button>
+        <button id="btnAuto" disabled>Automático</button>
+        <button id="btnVolver" data-cmd="v" disabled>Volver al inicio</button>
+        <button id="btnProbar" data-cmd="w" disabled>Probar motores</button>
+      </div>
+      <div class="msg" id="msgModo">Modo manual.</div>
+      <div id="progreso" class="oculto"><span id="txtProgreso" style="font-family:var(--mono);font-size:0.8rem">-</span></div>
+      <div class="fila">
+        <span style="font-size:0.85rem;color:var(--muted)">Velocidad:</span>
+        <button data-cmd="-" disabled>−</button>
+        <b id="vel" style="font-family:var(--mono)">--%</b>
+        <button data-cmd="+" disabled>+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. PINZA -->
+  <div class="caja">
+    <h2><span class="num">3</span>Pinza: <span id="angPinza" style="color:var(--accent);font-family:var(--mono)">--°</span></h2>
+    <div class="fila">
+      <input type="number" id="numPinza" min="0" max="95" step="1" placeholder="0-95" disabled>
+      <span>°</span>
+      <button id="btnMoverPinza" disabled>Mover</button>
+      <button data-pinza-preset="0" disabled>Cerrar (0°)</button>
+      <button data-pinza-preset="95" disabled>Abrir (95°)</button>
+    </div>
+    <div class="msg oculto" id="msgPinza"></div>
+  </div>
+
+  <!-- 4. CINEMÁTICA: DIRECTA E INVERSA -->
+  <div class="caja" id="panelMover">
+    <h2><span class="num">4</span>Cinemática directa e inversa</h2>
+    <div class="sub">Directa (ángulos reales del encoder)</div>
+    <div class="grados"><b>Base</b><span class="ang" id="angBASE">--°</span><span><input type="number" id="gBase" step="1" disabled> °</span></div>
+    <div class="grados"><b>Hombro</b><span class="ang" id="angHOMBRO">--°</span><span><input type="number" id="gHombro" step="1" disabled> °</span></div>
+    <div class="grados"><b>Codo</b><span class="ang" id="angCODO">--°</span><span><input type="number" id="gCodo" step="1" disabled> °</span></div>
+    <div class="fila">
+      <button class="azul" id="btnIrGrados" disabled>Ir a grados</button>
+    </div>
+    <div style="font-size:0.88rem;font-family:var(--mono)">
+      Pinza real en: <b>X <span id="cx">--</span></b> · <b>Y <span id="cy">--</span></b> · <b>Z <span id="cz">--</span></b> mm
+    </div>
+    <div class="msg oculto" id="msgMover"></div>
+
+    <div class="sub" style="margin-top:6px">Inversa</div>
+    <div class="fila">
+      X <input type="number" id="ix" step="5" style="width:76px">
+      Y <input type="number" id="iy" step="5" style="width:76px">
+      Z <input type="number" id="iz" step="5" style="width:76px"> mm
+      <button class="azul" id="btnIrXYZ" disabled>Ir a XYZ</button>
+    </div>
+    <div class="msg oculto" id="msgXYZ"></div>
+  </div>
+
+  <!-- 5. GRÁFICAS DE MOVIMIENTO Y ESFUERZO / ATORO REAL -->
+  <div class="caja">
+    <h2><span class="num">5</span>Movimiento real, esfuerzo/pico por atoro y sentido</h2>
+    <div class="diag-grid" id="diagEjes">
+      <div class="diag-card" id="diag0">
+        <div class="diag-title">BASE</div>
+        <div class="diag-sub" id="diagSub0">Esperando trama E ...</div>
+      </div>
+      <div class="diag-card" id="diag1">
+        <div class="diag-title">HOMBRO</div>
+        <div class="diag-sub" id="diagSub1">Esperando trama E ...</div>
+      </div>
+      <div class="diag-card" id="diag2">
+        <div class="diag-title">CODO</div>
+        <div class="diag-sub" id="diagSub2">Esperando trama E ...</div>
+      </div>
+    </div>
+    <div class="fila" style="font-size:0.8rem;color:var(--muted)">
+      <span><svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="#38bdf8" stroke-width="2.2"/></svg> real (encoder)</span>
+      <span><svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4 3"/></svg> ideal / objetivo</span>
+      <span><svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="#f59e0b" stroke-width="2"/></svg> pico esfuerzo / atoro</span>
+      <span style="flex:1"></span>
+      <button id="btnPausa">Pausar</button>
+      <button id="btnExcel">Descargar Excel</button>
+    </div>
+    <div id="graficas"></div>
+  </div>
+
+  <!-- 6. MI TRAYECTORIA -->
+  <div class="caja">
+    <h2><span class="num">6</span>Mi trayectoria</h2>
+    <div class="fila">
+      <button class="azul" data-cmd="n" disabled>Grabar punto</button>
+      <button data-cmd="i" disabled>Fijar inicio</button>
+      <button data-cmd="k" disabled>Borrar</button>
+    </div>
+    <div class="fila">
+      <button class="verde" id="btnEnviarPuntos" disabled>Enviar al Arduino</button>
+      <button id="btnDescargar">Descargar</button>
+      <button id="btnAbrir">Abrir</button>
+      <input type="file" id="archivoPuntos" accept=".json,application/json" style="display:none">
+    </div>
+    <div style="font-size:0.84rem">
+      Inicio: <b id="txtInicio">donde presionas Encender</b> · Puntos: <b id="nLaptop">0</b> (en el Arduino: <b id="grabados">0</b>)
+    </div>
+    <ol id="lista"></ol>
+    <div class="msg oculto" id="msgPuntos"></div>
+  </div>
+
+  <details open>
+    <summary>Mensajes del Arduino</summary>
+    <div id="log"></div>
+  </details>
 </div>
 
-<main>
-  <!-- COLUMNA 1: CONTROLES ARTICULARES -->
-  <section class="card">
-    <div class="card-header">
-      <h2>Control Articular</h2>
-      <span style="font-size:0.75rem;color:var(--muted)" id="estopStatus">SISTEMA ACTIVO</span>
-    </div>
-
-    <!-- BASE -->
-    <div class="joint-box">
-      <div class="joint-top">
-        <span class="joint-title">1. Base <span class="joint-tag">ENCODER</span></span>
-        <div class="num-group">
-          <input type="number" id="numBase" min="-180" max="180" step="1" value="0" />
-          <span style="font-family:var(--mono);font-size:0.8rem">°</span>
-        </div>
-      </div>
-      <input type="range" id="rngBase" min="-180" max="180" step="1" value="0" />
-      <div class="step-btns">
-        <button onclick="nudgeJoint('base', -5)">-5°</button>
-        <button onclick="nudgeJoint('base', -1)">-1°</button>
-        <button onclick="setJoint('base', 0)">0°</button>
-        <button onclick="nudgeJoint('base', 1)">+1°</button>
-        <button onclick="nudgeJoint('base', 5)">+5°</button>
-      </div>
-      <div class="telemetry-row">
-        <div><span class="lbl">REAL ENC</span><span id="realBase">0.0°</span></div>
-        <div><span class="lbl">PULSOS</span><span id="ticksBase">0</span></div>
-        <div><span class="lbl">ERROR Δ</span><span id="errBase">0.0°</span></div>
-      </div>
-    </div>
-
-    <!-- HOMBRO -->
-    <div class="joint-box">
-      <div class="joint-top">
-        <span class="joint-title">2. Hombro <span class="joint-tag">ENCODER</span></span>
-        <div class="num-group">
-          <input type="number" id="numShoulder" min="0" max="180" step="1" value="45" />
-          <span style="font-family:var(--mono);font-size:0.8rem">°</span>
-        </div>
-      </div>
-      <input type="range" id="rngShoulder" min="0" max="180" step="1" value="45" />
-      <div class="step-btns">
-        <button onclick="nudgeJoint('shoulder', -5)">-5°</button>
-        <button onclick="nudgeJoint('shoulder', -1)">-1°</button>
-        <button onclick="setJoint('shoulder', 90)">90°</button>
-        <button onclick="nudgeJoint('shoulder', 1)">+1°</button>
-        <button onclick="nudgeJoint('shoulder', 5)">+5°</button>
-      </div>
-      <div class="telemetry-row">
-        <div><span class="lbl">REAL ENC</span><span id="realShoulder">45.0°</span></div>
-        <div><span class="lbl">PULSOS</span><span id="ticksShoulder">0</span></div>
-        <div><span class="lbl">ERROR Δ</span><span id="errShoulder">0.0°</span></div>
-      </div>
-    </div>
-
-    <!-- CODO -->
-    <div class="joint-box">
-      <div class="joint-top">
-        <span class="joint-title">3. Codo <span class="joint-tag">ENCODER</span></span>
-        <div class="num-group">
-          <input type="number" id="numElbow" min="0" max="180" step="1" value="60" />
-          <span style="font-family:var(--mono);font-size:0.8rem">°</span>
-        </div>
-      </div>
-      <input type="range" id="rngElbow" min="0" max="180" step="1" value="60" />
-      <div class="step-btns">
-        <button onclick="nudgeJoint('elbow', -5)">-5°</button>
-        <button onclick="nudgeJoint('elbow', -1)">-1°</button>
-        <button onclick="setJoint('elbow', 90)">90°</button>
-        <button onclick="nudgeJoint('elbow', 1)">+1°</button>
-        <button onclick="nudgeJoint('elbow', 5)">+5°</button>
-      </div>
-      <div class="telemetry-row">
-        <div><span class="lbl">REAL ENC</span><span id="realElbow">60.0°</span></div>
-        <div><span class="lbl">PULSOS</span><span id="ticksElbow">0</span></div>
-        <div><span class="lbl">ERROR Δ</span><span id="errElbow">0.0°</span></div>
-      </div>
-    </div>
-
-    <!-- PINZA SERVO -->
-    <div class="joint-box">
-      <div class="joint-top">
-        <span class="joint-title">4. Pinza <span class="joint-tag servo">SERVO PWM</span></span>
-        <div class="num-group">
-          <input type="number" id="numGripper" min="0" max="180" step="1" value="30" />
-          <span style="font-family:var(--mono);font-size:0.8rem">°</span>
-        </div>
-      </div>
-      <input type="range" id="rngGripper" min="0" max="180" step="1" value="30" />
-      <div class="step-btns">
-        <button onclick="setJoint('gripper', 0)">Cerrar (0°)</button>
-        <button onclick="setJoint('gripper', 45)">Medio (45°)</button>
-        <button onclick="setJoint('gripper', 90)">Abrir (90°)</button>
-      </div>
-      <div class="telemetry-row">
-        <div><span class="lbl">APERTURA</span><span id="gripPct">17%</span></div>
-        <div><span class="lbl">PULSO PWM</span><span id="gripPwm">833 µs</span></div>
-        <div><span class="lbl">ESTADO</span><span id="gripState">PARCIAL</span></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- COLUMNA 2: CINEMÁTICA Y VISUALIZACIÓN -->
-  <section class="card">
-    <div class="card-header">
-      <h2>Cinemática Directa 2D (Vista Superior & Lateral)</h2>
-      <span style="font-family:var(--mono);font-size:0.75rem;color:var(--accent)">TCP EN VIVO</span>
-    </div>
-
-    <div class="canvas-wrap">
-      <canvas id="armCanvas" width="760" height="420"></canvas>
-
-      <div class="tcp-grid">
-        <div class="tcp-box">
-          <div class="lbl">POSICIÓN X (mm)</div>
-          <div class="val" id="tcpX">0.0</div>
-        </div>
-        <div class="tcp-box">
-          <div class="lbl">POSICIÓN Y (mm)</div>
-          <div class="val" id="tcpY">0.0</div>
-        </div>
-        <div class="tcp-box">
-          <div class="lbl">ALTURA Z (mm)</div>
-          <div class="val" id="tcpZ">0.0</div>
-        </div>
-      </div>
-    </div>
-
-    <div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
-        <span style="font-size:0.78rem;color:var(--muted);font-weight:600;">CONSOLA SERIAL (TX / RX)</span>
-        <button style="padding:0.15rem 0.5rem;font-size:0.7rem;" onclick="clearLog()">Limpiar</button>
-      </div>
-      <div class="serial-log" id="serialLog"></div>
-    </div>
-  </section>
-
-  <!-- COLUMNA 3: SECUENCIAS Y CALIBRACIÓN -->
-  <section class="card">
-    <div class="card-header">
-      <h2>Secuencias & Waypoints</h2>
-      <button class="primary" style="padding:0.25rem 0.6rem;font-size:0.75rem;" onclick="addWaypoint()">+ Guardar Pose</button>
-    </div>
-
-    <div class="waypoint-list" id="waypointList"></div>
-
-    <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
-      <button class="success" style="flex:1" onclick="playSequence(false)">▶ Ejecutar</button>
-      <button style="flex:1" onclick="playSequence(true)">↻ Bucle</button>
-      <button onclick="stopSequence()">■ Parar</button>
-    </div>
-
-    <div style="display:flex;gap:0.4rem;">
-      <button style="flex:1;font-size:0.74rem;" onclick="exportJSON()">Exportar JSON</button>
-      <button style="flex:1;font-size:0.74rem;" onclick="clearWaypoints()">Borrar Todo</button>
-    </div>
-
-    <div class="card-header" style="margin-top:0.4rem;">
-      <h2>Parámetros Físicos</h2>
-    </div>
-
-    <div class="config-grid">
-      <div class="config-item">
-        <label>CPR Encoders (pulsos/rev)</label>
-        <input type="number" id="cfgCpr" value="600" min="1" onchange="saveConfig()" />
-      </div>
-      <div class="config-item">
-        <label>Baudrate Serial</label>
-        <input type="number" id="cfgBaud" value="115200" step="9600" onchange="saveConfig()" />
-      </div>
-      <div class="config-item">
-        <label>Eslabón L1 Hombro (mm)</label>
-        <input type="number" id="cfgL1" value="160" min="10" onchange="saveConfig()" />
-      </div>
-      <div class="config-item">
-        <label>Eslabón L2 Codo (mm)</label>
-        <input type="number" id="cfgL2" value="140" min="10" onchange="saveConfig()" />
-      </div>
-    </div>
-  </section>
-</main>
-
-<!-- MODAL FIRMWARE ARDUINO / ESP32 -->
-<dialog id="fwModal">
-  <div style="display:flex;justify-content:space-between;align-items:center;">
-    <h3>Protocolo Serial & Firmware Base (Arduino / ESP32)</h3>
-    <button onclick="document.getElementById('fwModal').close()">Cerrar</button>
-  </div>
-  <p style="font-size:0.82rem;color:var(--muted);margin-top:0.4rem;">
-    La web envía consignas en formato <code>B:0,S:45,E:60,G:30\n</code> y lee telemetría de encoders en formato <code>ENC:0.0,45.0,60.0\n</code>.
-  </p>
-  <pre id="fwCode">#include &lt;Servo.h&gt;
-
-Servo pinzaServo;
-const int PIN_SERVO = 9;
-
-// Variables de consigna (Setpoints)
-float targetBase = 0, targetShoulder = 45, targetElbow = 60;
-int targetGripper = 30;
-
-// Variables de encoders (actualizar mediante interrupciones ISR)
-volatile long encBaseTicks = 0;
-volatile long encShoulderTicks = 0;
-volatile long encElbowTicks = 0;
-const float CPR = 600.0;
-
-void setup() {
-  Serial.begin(115200);
-  pinzaServo.attach(PIN_SERVO);
-  pinzaServo.write(targetGripper);
-}
-
-void loop() {
-  // 1. Leer comandos desde la web (GitHub Pages)
-  if (Serial.available()) {
-    String cmd = Serial.readStringUntil('\n');
-    if (cmd.startsWith("B:")) {
-      sscanf(cmd.c_str(), "B:%f,S:%f,E:%f,G:%d",
-             &targetBase, &targetShoulder, &targetElbow, &targetGripper);
-      pinzaServo.write(constrain(targetGripper, 0, 180));
-    }
-  }
-
-  // 2. Aquí va tu lazo PID para motores DC/Stepper hacia targetBase/Shoulder/Elbow
-
-  // 3. Enviar telemetría real de encoders cada 50 ms
-  static unsigned long lastTx = 0;
-  if (millis() - lastTx >= 50) {
-    lastTx = millis();
-    float realB = (encBaseTicks / CPR) * 360.0;
-    float realS = (encShoulderTicks / CPR) * 360.0;
-    float realE = (encElbowTicks / CPR) * 360.0;
-    Serial.print("ENC:");
-    Serial.print(realB, 1); Serial.print(",");
-    Serial.print(realS, 1); Serial.print(",");
-    Serial.println(realE, 1);
-  }
-}</pre>
-  <button class="primary" onclick="copyFirmware()">Copiar Código C++</button>
-</dialog>
+<button class="rojo" id="apagar">PARO</button>
 
 <script>
-  // Estado global del brazo
-  const state = {
-    target: { base: 0, shoulder: 45, elbow: 60, gripper: 30 },
-    actual: { base: 0, shoulder: 45, elbow: 60 },
-    estop: false,
-    connected: false,
-    port: null,
-    writer: null,
-    waypoints: JSON.parse(localStorage.getItem('arm_waypoints') || '[]'),
-    seqTimer: null,
-    seqIndex: 0
-  };
+const PINZA_ABIERTA = 95, PINZA_CERRADA = 0, UMBRAL_ABIERTA = 48;
 
-  // Cargar configuración persistente
-  const savedCfg = JSON.parse(localStorage.getItem('arm_config') || '{}');
-  if (savedCfg.cpr) document.getElementById('cfgCpr').value = savedCfg.cpr;
-  if (savedCfg.baud) document.getElementById('cfgBaud').value = savedCfg.baud;
-  if (savedCfg.l1) document.getElementById('cfgL1').value = savedCfg.l1;
-  if (savedCfg.l2) document.getElementById('cfgL2').value = savedCfg.l2;
+const $ = id => document.getElementById(id);
+let puerto = null, escritor = null, lector = null, buffer = '', recibioAlgo = false;
+let modoAuto = false, encendido = false, enRegreso = false, esperaAuto = 0;
+let grabadosArduino = -1, enviadoEstaVez = false;
+let irXYZ = false, ultimoXYZ = null, angAhora = null;
 
-  function saveConfig() {
-    localStorage.setItem('arm_config', JSON.stringify({
-      cpr: Number(document.getElementById('cfgCpr').value),
-      baud: Number(document.getElementById('cfgBaud').value),
-      l1: Number(document.getElementById('cfgL1').value),
-      l2: Number(document.getElementById('cfgL2').value)
-    }));
-  }
+function setBadge(txt, cls) {
+  const b = $('badgeConexion');
+  b.textContent = txt;
+  b.className = 'badge ' + (cls || '');
+}
 
-  // Verificar contexto seguro (HTTPS en GitHub Pages)
-  if (!window.isSecureContext || !('serial' in navigator)) {
-    document.getElementById('securityBanner').style.display = 'block';
-  }
+function mensaje(id, texto, tipo) {
+  const m = $(id);
+  m.textContent = texto;
+  m.className = 'msg ' + (tipo || '');
+}
 
-  // Vincular sliders e inputs numéricos
-  const joints = [
-    { key: 'base', rng: 'rngBase', num: 'numBase', min: -180, max: 180 },
-    { key: 'shoulder', rng: 'rngShoulder', num: 'numShoulder', min: 0, max: 180 },
-    { key: 'elbow', rng: 'rngElbow', num: 'numElbow', min: 0, max: 180 },
-    { key: 'gripper', rng: 'rngGripper', num: 'numGripper', min: 0, max: 180 }
-  ];
+function escribirLog(t) {
+  const l = $('log');
+  l.textContent += t;
+  if (l.textContent.length > 25000) l.textContent = l.textContent.slice(-18000);
+  l.scrollTop = l.scrollHeight;
+}
 
-  joints.forEach(j => {
-    const r = document.getElementById(j.rng);
-    const n = document.getElementById(j.num);
-    r.addEventListener('input', () => setJoint(j.key, Number(r.value)));
-    n.addEventListener('change', () => setJoint(j.key, Number(n.value)));
+const SIEMPRE = ['btnConectar', 'btnDescargar', 'btnAbrir', 'btnPausa', 'btnExcel', 'apagar'];
+function habilitar(c) {
+  document.querySelectorAll('button').forEach(b => {
+    if (!SIEMPRE.includes(b.id) && !b.dataset.pinza) b.disabled = !c;
   });
+  $('numPinza').disabled = !c;
+  ['gBase', 'gHombro', 'gCodo'].forEach(id => $(id).disabled = !c);
+}
 
-  function setJoint(key, val) {
-    if (state.estop) return;
-    const cfg = joints.find(j => j.key === key);
-    const clamped = Math.max(cfg.min, Math.min(cfg.max, Math.round(val)));
-    state.target[key] = clamped;
-    document.getElementById(cfg.rng).value = clamped;
-    document.getElementById(cfg.num).value = clamped;
-    updateGripperUI();
-    sendSerialCommand();
+async function enviar(cmd) {
+  if (!escritor) return;
+  try {
+    await escritor.write(new TextEncoder().encode(cmd + '
+'));
+    escribirLog('<< ' + cmd + '
+');
+  } catch (e) {
+    escribirLog('[No se pudo enviar: ' + e.message + ']
+');
   }
+}
 
-  function nudgeJoint(key, delta) {
-    setJoint(key, state.target[key] + delta);
+function soltar() {
+  // Gancho reservado para liberar estados temporales si se agregan botones de sostenido
+}
+
+// ---------- conectar (100% real, sin simulación al estar conectado) ----------
+async function conectar() {
+  if (!('serial' in navigator)) {
+    mensaje('msgEstado', 'Abre esta página en Google Chrome o Microsoft Edge.', 'error');
+    return;
   }
-
-  function updateGripperUI() {
-    const g = state.target.gripper;
-    const pct = Math.round((g / 180) * 100);
-    const pwm = Math.round(500 + (g / 180) * 2000);
-    document.getElementById('gripPct').textContent = pct + '%';
-    document.getElementById('gripPwm').textContent = pwm + ' µs';
-    document.getElementById('gripState').textContent = g <= 10 ? 'CERRADA' : (g >= 85 ? 'ABIERTA' : 'PARCIAL');
+  if (escritor) return;
+  try {
+    puerto = await navigator.serial.requestPort();
+  } catch (e) {
+    mensaje('msgEstado', 'No elegiste puerto. Presiona Conectar y elige el puerto del Arduino.', 'error');
+    return;
   }
-
-  // Botones superiores
-  document.getElementById('btnHome').addEventListener('click', () => {
-    if (state.estop) return;
-    setJoint('base', 0);
-    setJoint('shoulder', 0);
-    setJoint('elbow', 0);
-    setJoint('gripper', 0);
-    logMsg('TX -> HOME (0°, 0°, 0°, 0°)');
-  });
-
-  document.getElementById('btnEstop').addEventListener('click', () => {
-    state.estop = !state.estop;
-    stopSequence();
-    const st = document.getElementById('estopStatus');
-    const btn = document.getElementById('btnEstop');
-    if (state.estop) {
-      st.textContent = 'PARO DE EMERGENCIA ACTIVO';
-      st.style.color = 'var(--danger)';
-      btn.textContent = 'REARMAR';
-      sendRawSerial('ESTOP\n');
-      logMsg('!! PARO DE EMERGENCIA ACTIVADO !!');
-    } else {
-      st.textContent = 'SISTEMA ACTIVO';
-      st.style.color = 'var(--success)';
-      btn.textContent = 'E-STOP';
-      logMsg('Sistema rearmado.');
-    }
-  });
-
-  document.getElementById('btnFirmware').addEventListener('click', () => {
-    document.getElementById('fwModal').showModal();
-  });
-
-  function copyFirmware() {
-    navigator.clipboard.writeText(document.getElementById('fwCode').textContent);
-    logMsg('Código C++ copiado al portapapeles.');
-  }
-
-  // Web Serial API
-  document.getElementById('btnSerial').addEventListener('click', async () => {
-    if (!('serial' in navigator)) {
-      alert('Tu navegador no soporta Web Serial API. Usa Chrome, Edge u Opera en HTTPS.');
+  try {
+    if (puerto.readable) { try { await puerto.close(); } catch (e) {} }
+    await puerto.open({ baudRate: 115200 });
+  } catch (e) {
+    await new Promise(r => setTimeout(r, 1500));
+    try {
+      await puerto.open({ baudRate: 115200 });
+    } catch (e2) {
+      mensaje('msgEstado', 'Puerto ocupado: cierra el Arduino IDE (y otras pestañas con esta página), desconecta y conecta el USB, y vuelve a intentar.', 'error');
+      escribirLog('[Error al abrir: ' + e2.name + ': ' + e2.message + ']
+');
       return;
     }
-    try {
-      const baud = Number(document.getElementById('cfgBaud').value) || 115200;
-      state.port = await navigator.serial.requestPort();
-      await state.port.open({ baudRate: baud });
-      state.connected = true;
+  }
 
-      const badge = document.getElementById('modeBadge');
-      badge.textContent = `CONECTADO (${baud} BAUD)`;
-      badge.style.color = 'var(--success)';
-
-      const encoder = new TextEncoderStream();
-      encoder.readable.pipeTo(state.port.writable);
-      state.writer = encoder.writable.getWriter();
-
-      logMsg(`Puerto serie abierto a ${baud} baud.`);
-      readSerialLoop();
-    } catch (err) {
-      logMsg('Error Serial: ' + err.message);
+  escritor = puerto.writable.getWriter();
+  recibioAlgo = false;
+  setBadge('CONECTADO · ESPERANDO TELEMETRÍA REAL', 'ok');
+  mensaje('msgEstado', 'Conectado. Esperando lecturas reales del brazo...');
+  leer();
+  setTimeout(() => {
+    if (escritor && !recibioAlgo) {
+      mensaje('msgEstado', 'El Arduino no contesta. Revisa el puerto y el código cargado.', 'error');
     }
-  });
+  }, 4000);
+  habilitar(true);
+}
 
-  async function readSerialLoop() {
-    const decoder = new TextDecoderStream();
-    state.port.readable.pipeTo(decoder.writable);
-    const reader = decoder.readable.getReader();
-    let buffer = '';
-
+async function leer() {
+  const dec = new TextDecoder();
+  while (puerto && puerto.readable) {
+    lector = puerto.readable.getReader();
     try {
       while (true) {
-        const { value, done } = await reader.read();
+        const { value, done } = await lector.read();
         if (done) break;
-        buffer += value;
-        const lines = buffer.split('\n');
-        buffer = lines.pop();
-        for (const line of lines) {
-          parseTelemetry(line.trim());
-        }
+        procesar(dec.decode(value));
       }
     } catch (e) {
-      logMsg('Desconectado del puerto serie.');
-      state.connected = false;
+      escribirLog('[Se perdió la conexión: ' + e.message + ']
+');
+      break;
+    } finally {
+      lector.releaseLock();
     }
   }
+  escritor = null;
+  habilitar(false);
+  setBadge('DESCONECTADO', 'alert');
+  mensaje('msgEstado', 'Se desconectó. Revisa el USB y presiona Conectar.', 'error');
+}
 
-  function parseTelemetry(line) {
-    if (!line) return;
-    if (line.startsWith('ENC:')) {
-      const parts = line.replace('ENC:', '').split(',').map(Number);
-      if (parts.length >= 3 && !parts.some(isNaN)) {
-        state.actual.base = parts[0];
-        state.actual.shoulder = parts[1];
-        state.actual.elbow = parts[2];
+function mostrarModo(auto) {
+  modoAuto = auto;
+  $('btnManual').classList.toggle('elegido', !auto);
+  $('btnAuto').classList.toggle('elegido', auto);
+  $('progreso').classList.toggle('oculto', !auto);
+}
+
+function procesar(t) {
+  buffer += t;
+  let i;
+  while ((i = buffer.indexOf('
+')) >= 0) {
+    const l = buffer.slice(0, i).trim();
+    buffer = buffer.slice(i + 1);
+    if (!l) continue;
+
+    if (!recibioAlgo) {
+      recibioAlgo = true;
+      setBadge('EN VIVO · DATOS REALES DEL BRAZO', 'ok');
+      mensaje('msgEstado', '¡Conectado! Leyendo encoders y estado real del brazo.', 'ok');
+      if (puntosPC.length || inicioPC) {
+        mensaje('msgPuntos', 'Tu rutina guardada se manda sola al presionar Automático.', 'ok');
       }
-    } else {
-      logMsg('RX <- ' + line);
+    }
+
+    if (l.startsWith('E ')) {
+      datoGrafica(l);
+      continue;
+    }
+
+    escribirLog(l + '
+');
+
+    if (l.startsWith('=== LISTO')) {
+      enviadoEstaVez = false;
+      grabadosArduino = 0;
+    }
+
+    if (l.startsWith('INICIODATOS ')) {
+      const d = l.split(/\s+/).slice(1).map(Number);
+      if (d.length >= 3 && !d.some(isNaN)) {
+        inicioPC = { base: d[0], hombro: d[1], codo: d[2] };
+        guardarPuntos();
+        mensaje('msgPuntos', 'Inicio guardado.', 'ok');
+      }
+      continue;
+    }
+
+    if (l.startsWith('DATOS ')) {
+      const d = l.split(/\s+/).slice(1).map(Number);
+      if (d.length >= 6 && !d.some(isNaN)) {
+        puntosPC[d[0] - 1] = { base: d[1], hombro: d[2], codo: d[3], pinza: d[4], espera: d[5] };
+        puntosPC.length = d[0];
+        guardarPuntos();
+        mensaje('msgPuntos', 'Punto ' + d[0] + ' guardado.', 'ok');
+      }
+      continue;
+    }
+
+    if (l.startsWith('[ON]') || l.startsWith('[OFF]')) {
+      encendido = l.startsWith('[ON]');
+      const mot = {};
+      for (const n of ['BASE', 'HOMBRO', 'CODO']) {
+        const m = l.match(new RegExp(n + ' (-?[\d.]+)\/(-?[\d.]+)(\(off\))?'));
+        if (m) {
+          $('ang' + n).textContent = Math.round(parseFloat(m[1])) + '°';
+          mot[n] = parseFloat(m[1]);
+          const idxEje = n === 'BASE' ? 0 : (n === 'HOMBRO' ? 1 : 2);
+          if (m[3]) marcarApagadoEje(idxEje, 'Eje deshabilitado en hardware');
+        }
+      }
+      if ('CODO' in mot) {
+        mostrarXYZ(mot.BASE, mot.HOMBRO, mot.CODO);
+        angAhora = [mot.BASE, mot.HOMBRO, mot.CODO];
+      }
+      const modo = ' ' + l.split('|')[0] + ' ';
+      const reg = / REGRESO /.test(modo);
+      const auto = / AUTO /.test(modo) || (reg && !irXYZ);
+      if (auto !== modoAuto) mostrarModo(auto);
+      if (reg && !enRegreso) mensaje('msgModo', irXYZ ? 'Moviendo…' : 'Regresando al inicio…', 'ok');
+      if (!reg && enRegreso) {
+        mensaje('msgModo', irXYZ ? 'Llegó. Modo manual.' : 'Llegó al inicio. Modo manual.', 'ok');
+        if (irXYZ) cerrarOrden();
+        irXYZ = false;
+      }
+      enRegreso = reg;
+      if (/ AUTO /.test(modo)) esperaAuto = 0;
+
+      const gr = l.match(/GRABADOS (\d+)/);
+      if (gr) { $('grabados').textContent = gr[1]; grabadosArduino = +gr[1]; }
+
+      const pt = l.match(/PUNTO (\d+)\/(\d+)/);
+      if (pt) {
+        const k = +pt[1], n = +pt[2];
+        $('txtProgreso').textContent = grabadosArduino > 0
+          ? (k === 1 ? 'Yendo a la posición inicial' : 'Punto ' + (k - 1) + ' de ' + (n - 1))
+          : 'Punto ' + k + ' de ' + n + ' (rutina de ejemplo)';
+      }
+
+      const v = l.match(/vel (\d+)%/);
+      if (v) $('vel').textContent = v[1] + '%';
+
+      const p = l.match(/PINZA (\d+)/);
+      if (p) $('angPinza').textContent = p[1] + '°';
+
+      const hayError = $('msgEstado').classList.contains('error');
+      if (encendido && !hayError) mensaje('msgEstado', 'Motores encendidos.', 'ok');
+      else if (!encendido && !hayError) mensaje('msgEstado', 'Motores apagados. Presiona Encender.');
+    } else if (l.startsWith('APAGADO ')) {
+      setBadge('ATORO / FALLO DETECTADO EN HARDWARE', 'alert');
+      mensaje('msgEstado', l.replace('Presiona ENCENDER.', 'Revisa y presiona Encender.'), 'error');
+      if (l.includes('BASE')) marcarApagadoEje(0, l);
+      if (l.includes('HOMBRO')) marcarApagadoEje(1, l);
+      if (l.includes('CODO')) marcarApagadoEje(2, l);
+    } else if (l.startsWith('>>')) {
+      const txt = l.replace(/^>>\s*/, '');
+      if (/^ENCENDIDO/.test(txt)) {
+        limpiarAlertasEjes();
+        setBadge('EN VIVO · MOTORES ACTIVOS', 'ok');
+        mensaje('msgEstado', 'Motores encendidos.', 'ok');
+      } else if (/^APAGADO/.test(txt)) {
+        mensaje('msgEstado', 'Motores apagados. Presiona Encender.');
+      } else if (/Esta APAGADO/.test(txt)) {
+        mensaje('msgEstado', 'Primero presiona Encender.', 'error');
+      } else if (/AUTOMATICO|MANUAL|REGRES|PRUEBA|INICIO|No puede|probar|Espera/.test(txt)) {
+        if (/No arranca|Se detuvo/.test(txt)) esperaAuto = 0;
+        mensaje('msgModo', txt, /No |Se detuvo|apagad|Cambia|Espera/.test(txt) ? 'error' : '');
+      } else if (/Punto|grabad|cargado/.test(txt)) {
+        mensaje('msgPuntos', txt);
+      } else if (/limite|esta apagado/.test(txt)) {
+        mensaje('msgMover', txt, 'error');
+      }
     }
   }
+}
 
-  let lastCmdTime = 0;
-  function sendSerialCommand() {
-    const now = Date.now();
-    if (now - lastCmdTime < 30) return;
-    lastCmdTime = now;
-    const cmd = `B:${state.target.base},S:${state.target.shoulder},E:${state.target.elbow},G:${state.target.gripper}\n`;
-    sendRawSerial(cmd);
+// ---------- botones ----------
+$('btnConectar').addEventListener('click', conectar);
+$('btnEncender').addEventListener('click', () => { mensaje('msgEstado', 'Encendiendo…'); enviar('e'); });
+$('btnParo').addEventListener('click', () => { soltar(); enviar('x'); });
+$('apagar').addEventListener('click', () => { soltar(); enviar('x'); });
+$('btnManual').addEventListener('click', () => { enviar('m'); mensaje('msgModo', 'Modo manual.'); });
+$('btnAuto').addEventListener('click', async () => {
+  soltar();
+  if (!encendido) { mensaje('msgModo', 'Primero presiona Encender.', 'error'); return; }
+  if (modoAuto) return;
+  if ((puntosPC.length || inicioPC) && (!enviadoEstaVez || grabadosArduino !== puntosPC.length)) {
+    mensaje('msgModo', 'Mandando tu rutina al Arduino…');
+    await enviarRutina();
   }
-
-  async function sendRawSerial(text) {
-    if (state.connected && state.writer) {
-      await state.writer.write(text);
+  mensaje('msgModo', 'Iniciando automático…');
+  enviar('t');
+  esperaAuto = Date.now();
+  setTimeout(() => {
+    if (esperaAuto && !modoAuto) {
+      mensaje('msgModo', 'El Arduino no entró a automático. Mira "Mensajes del Arduino" abajo.', 'error');
     }
-  }
+  }, 2500);
+});
+document.querySelectorAll('button[data-cmd]').forEach(b => {
+  b.addEventListener('click', () => { soltar(); enviar(b.dataset.cmd); });
+});
 
-  function logMsg(msg) {
-    const box = document.getElementById('serialLog');
-    const time = new Date().toLocaleTimeString();
-    box.innerHTML += `<div>[${time}] ${msg}</div>`;
-    box.scrollTop = box.scrollHeight;
+function moverPinzaA(valorDirecto) {
+  const g = typeof valorDirecto === 'number' ? valorDirecto : parseInt($('numPinza').value, 10);
+  if (isNaN(g) || g < 0 || g > 95) {
+    mensaje('msgPinza', 'Escribe un ángulo de 0 a 95.', 'error');
+    return;
   }
+  $('numPinza').value = g;
+  $('msgPinza').className = 'msg oculto';
+  enviar('A' + g);
+}
+$('btnMoverPinza').addEventListener('click', () => moverPinzaA());
+document.querySelectorAll('button[data-pinza-preset]').forEach(b => {
+  b.addEventListener('click', () => moverPinzaA(Number(b.dataset.pinzaPreset)));
+});
+$('numPinza').addEventListener('keydown', e => { if (e.key === 'Enter') moverPinzaA(); });
 
-  function clearLog() {
-    document.getElementById('serialLog').innerHTML = '';
+// ---------- puntos guardados en la laptop ----------
+let puntosPC = [], inicioPC = null;
+try { puntosPC = JSON.parse(localStorage.getItem('brazoPuntos') || '[]'); } catch (e) { puntosPC = []; }
+try { inicioPC = JSON.parse(localStorage.getItem('brazoInicio') || 'null'); } catch (e) { inicioPC = null; }
+
+function guardarPuntos() {
+  localStorage.setItem('brazoPuntos', JSON.stringify(puntosPC));
+  localStorage.setItem('brazoInicio', JSON.stringify(inicioPC));
+  const xyz = (b, h, c) => {
+    const q = directa(b, h, c);
+    return ' → X ' + Math.round(q.x) + ' · Y ' + Math.round(q.y) + ' · Z ' + Math.round(q.z) + ' mm';
+  };
+  $('txtInicio').textContent = inicioPC
+    ? inicioPC.base + '°, ' + inicioPC.hombro + '°, ' + inicioPC.codo + '°' + xyz(inicioPC.base, inicioPC.hombro, inicioPC.codo)
+    : 'donde presionas Encender' + xyz(0, 0, 0);
+  $('nLaptop').textContent = puntosPC.length;
+  $('lista').innerHTML = puntosPC.map((p, i) =>
+    '<li>' + p.base + '°, ' + p.hombro + '°, ' + p.codo + '°' + xyz(p.base, p.hombro, p.codo) + ' · pinza ' +
+    '<button data-pinza="' + i + '" title="Clic para cambiar">' + (p.pinza >= UMBRAL_ABIERTA ? 'abierta ' : 'cerrada ') + p.pinza + '°</button></li>'
+  ).join('');
+}
+setTimeout(guardarPuntos, 0);
+
+$('lista').addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-pinza]');
+  if (!b) return;
+  const p = puntosPC[+b.dataset.pinza];
+  p.pinza = p.pinza >= UMBRAL_ABIERTA ? PINZA_CERRADA : PINZA_ABIERTA;
+  p.espera = Math.max(p.espera || 600, 1500);
+  enviadoEstaVez = false;
+  guardarPuntos();
+  mensaje('msgPuntos', 'Cambiado. Se manda solo al presionar Automático.', 'ok');
+});
+
+document.querySelector('button[data-cmd="k"]').addEventListener('click', () => {
+  puntosPC = [];
+  guardarPuntos();
+  mensaje('msgPuntos', 'Puntos borrados.');
+});
+
+$('btnEnviarPuntos').addEventListener('click', async () => {
+  if (!puntosPC.length && !inicioPC) { mensaje('msgPuntos', 'No hay nada guardado.', 'error'); return; }
+  if (modoAuto) { mensaje('msgPuntos', 'Cambia a Manual antes de enviar.', 'error'); return; }
+  await enviarRutina();
+  mensaje('msgPuntos', 'Enviado. Ya puedes usar Automático.', 'ok');
+});
+
+async function enviarRutina() {
+  if (inicioPC) {
+    await enviar('I' + [inicioPC.base, inicioPC.hombro, inicioPC.codo].join(','));
+    await new Promise(r => setTimeout(r, 40));
   }
+  if (puntosPC.length) {
+    await enviar('k');
+    for (const p of puntosPC) {
+      await enviar('P' + [p.base, p.hombro, p.codo, p.pinza, p.espera].join(','));
+      await new Promise(r => setTimeout(r, 40));
+    }
+    grabadosArduino = puntosPC.length;
+  }
+  enviadoEstaVez = true;
+}
 
-  // Waypoints y Secuencias
-  function renderWaypoints() {
-    const list = document.getElementById('waypointList');
-    if (state.waypoints.length === 0) {
-      list.innerHTML = '<div style="color:var(--muted);text-align:center;padding:1rem;">Sin poses guardadas</div>';
+$('btnDescargar').addEventListener('click', () => {
+  if (!puntosPC.length && !inicioPC) { mensaje('msgPuntos', 'No hay nada para descargar.', 'error'); return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ inicio: inicioPC, puntos: puntosPC }, null, 1)], { type: 'application/json' }));
+  a.download = 'trayectoria_brazo.json';
+  a.click();
+  mensaje('msgPuntos', 'Descargado: trayectoria_brazo.json', 'ok');
+});
+
+$('btnAbrir').addEventListener('click', () => $('archivoPuntos').click());
+$('archivoPuntos').addEventListener('change', async ev => {
+  const f = ev.target.files[0];
+  if (!f) return;
+  try {
+    let datos = JSON.parse(await f.text()), ini = null;
+    if (datos && !Array.isArray(datos)) { ini = datos.inicio || null; datos = datos.puntos || []; }
+    if (ini && !['base', 'hombro', 'codo'].every(k => typeof ini[k] === 'number')) throw new Error();
+    if (!Array.isArray(datos) || !datos.every(p => ['base', 'hombro', 'codo'].every(k => typeof p[k] === 'number'))) throw new Error();
+    inicioPC = ini;
+    puntosPC = datos.slice(0, 20).map(p => ({
+      base: p.base, hombro: p.hombro, codo: p.codo,
+      pinza: p.pinza ?? PINZA_ABIERTA, espera: p.espera ?? 600
+    }));
+    enviadoEstaVez = false;
+    guardarPuntos();
+    mensaje('msgPuntos', 'Abierto. Se manda solo al presionar Automático.', 'ok');
+  } catch (e) {
+    mensaje('msgPuntos', 'Ese archivo no es una trayectoria del brazo.', 'error');
+  }
+  ev.target.value = '';
+});
+
+// ---------- cinemática directa e inversa ----------
+const ZS = 122, L1 = 100, L2 = 78;
+const CERO = { base: 0, eslabon: 90, antebrazo: 90 };
+const SIGNO = { base: 1, hombro: 1, codo: -1 };
+const R = Math.PI / 180;
+
+function realDeMotor(b, h, c) {
+  return {
+    t: CERO.base + SIGNO.base * b,
+    q2: CERO.eslabon + SIGNO.hombro * h,
+    q3: CERO.antebrazo + SIGNO.codo * c
+  };
+}
+
+function directa(b, h, c) {
+  const a = realDeMotor(b, h, c);
+  const r = L1 * Math.cos(a.q2 * R) + L2 * Math.cos(a.q3 * R);
+  return {
+    x: r * Math.cos(a.t * R),
+    y: r * Math.sin(a.t * R),
+    z: ZS + L1 * Math.sin(a.q2 * R) + L2 * Math.sin(a.q3 * R)
+  };
+}
+
+function inversa(x, y, z) {
+  const t = Math.atan2(y, x) / R, r = Math.hypot(x, y), s = z - ZS;
+  const D = (r * r + s * s - L1 * L1 - L2 * L2) / (2 * L1 * L2);
+  if (Math.abs(D) > 1) return { error: 'No alcanza: ese punto está fuera del alcance físico (' + (L1 + L2) + ' mm).' };
+  const rel = Math.atan2(-Math.sqrt(1 - D * D), D);
+  const q2 = Math.atan2(s, r) - Math.atan2(L2 * Math.sin(rel), L1 + L2 * Math.cos(rel));
+  const q3 = q2 + rel;
+  const m = {
+    b: (t - CERO.base) / SIGNO.base,
+    h: (q2 / R - CERO.eslabon) / SIGNO.hombro,
+    c: (q3 / R - CERO.antebrazo) / SIGNO.codo
+  };
+  if (Math.abs(m.b) > 150) return { error: 'La base tendría que girar ' + m.b.toFixed(0) + '°: límite ±150°.' };
+  if (Math.abs(m.h) > 120) return { error: 'El hombro tendría que ir a ' + m.h.toFixed(0) + '°: límite ±120°.' };
+  if (Math.abs(m.c) > 120) return { error: 'El codo tendría que ir a ' + m.c.toFixed(0) + '°: límite ±120°.' };
+  if (z < 5) return { error: 'Z muy bajo: riesgo de choque con la mesa.' };
+  return m;
+}
+
+function mostrarXYZ(b, h, c) {
+  const p = directa(b, h, c);
+  ultimoXYZ = p;
+  $('cx').textContent = Math.round(p.x);
+  $('cy').textContent = Math.round(p.y);
+  $('cz').textContent = Math.round(p.z);
+}
+
+$('btnIrXYZ').addEventListener('click', () => {
+  const x = parseFloat($('ix').value), y = parseFloat($('iy').value), z = parseFloat($('iz').value);
+  if ([x, y, z].some(isNaN)) { mensaje('msgXYZ', 'Escribe X, Y y Z.', 'error'); return; }
+  if (!encendido) { mensaje('msgXYZ', 'Primero presiona Encender.', 'error'); return; }
+  if (modoAuto) { mensaje('msgXYZ', 'Cambia a Manual primero.', 'error'); return; }
+  const m = inversa(x, y, z);
+  if (m.error) { mensaje('msgXYZ', m.error, 'error'); return; }
+  mensaje('msgXYZ', 'Base ' + m.b.toFixed(1) + '° · hombro ' + m.h.toFixed(1) + '° · codo ' + m.c.toFixed(1) + '°', 'ok');
+  soltar();
+  irXYZ = true;
+  nuevaOrden('Inversa', [m.b, m.h, m.c], { x, y, z });
+  enviar('G' + [m.b, m.h, m.c].map(v => v.toFixed(1)).join(','));
+});
+
+function irAGrados() {
+  const v = ['gBase', 'gHombro', 'gCodo'].map((id, k) =>
+    $(id).value === '' ? (angAhora ? angAhora[k] : NaN) : parseFloat($(id).value)
+  );
+  if (v.some(isNaN)) { mensaje('msgMover', 'Escribe los grados.', 'error'); return; }
+  const lim = [150, 120, 120], nom = ['La base', 'El hombro', 'El codo'];
+  for (let k = 0; k < 3; k++) {
+    if (Math.abs(v[k]) > lim[k]) {
+      mensaje('msgMover', nom[k] + ' solo llega a ±' + lim[k] + '°.', 'error');
       return;
     }
-    list.innerHTML = state.waypoints.map((wp, idx) => `
-      <div class="wp-item" id="wp-${idx}">
-        <span>#${idx + 1} B:${wp.base}° S:${wp.shoulder}° E:${wp.elbow}° G:${wp.gripper}°</span>
-        <div style="display:flex;gap:0.25rem;">
-          <button style="padding:0.15rem 0.4rem;font-size:0.7rem;" onclick="loadWaypoint(${idx})">Ir</button>
-          <button style="padding:0.15rem 0.4rem;font-size:0.7rem;color:var(--danger);" onclick="deleteWaypoint(${idx})">✕</button>
-        </div>
-      </div>
-    `).join('');
   }
+  if (!encendido) { mensaje('msgMover', 'Primero presiona Encender.', 'error'); return; }
+  if (modoAuto) { mensaje('msgMover', 'Cambia a Manual primero.', 'error'); return; }
+  $('msgMover').className = 'msg oculto';
+  irXYZ = true;
+  nuevaOrden('Directa', v, directa(v[0], v[1], v[2]));
+  enviar('G' + v.map(x => x.toFixed(1)).join(','));
+}
+$('btnIrGrados').addEventListener('click', irAGrados);
+['gBase', 'gHombro', 'gCodo'].forEach(id => {
+  $(id).addEventListener('keydown', e => { if (e.key === 'Enter') irAGrados(); });
+});
 
-  function addWaypoint() {
-    state.waypoints.push({ ...state.target });
-    localStorage.setItem('arm_waypoints', JSON.stringify(state.waypoints));
-    renderWaypoints();
+// ---------- gráfica real de encoder, sentido y pico de atoro / esfuerzo ----------
+// Espera del Arduino: E tiempo_ms base_real base_ideal hombro_real hombro_ideal codo_real codo_ideal
+const MOTORES = ['Base', 'Hombro', 'Codo'];
+const VENTANA_MS = 12000;
+let datos = [], pausa = false, hover = null;
+let registro = [], llegadasReg = [], ordenes = [];
+
+const estadoEje = MOTORES.map(() => ({
+  status: 'NORMAL',
+  motivo: 'Sin anomalía',
+  picoEsfuerzo: 0,
+  prevReal: null,
+  prevIdeal: null,
+  apagadoMsg: ''
+}));
+
+function marcarApagadoEje(k, msg) {
+  estadoEje[k].status = 'APAGADO';
+  estadoEje[k].motivo = msg;
+  estadoEje[k].apagadoMsg = msg;
+  actualizarTarjetasDiag();
+}
+
+function limpiarAlertasEjes() {
+  for (let k = 0; k < 3; k++) {
+    estadoEje[k].status = 'NORMAL';
+    estadoEje[k].motivo = 'Activo · lectura de encoder en vivo';
+    estadoEje[k].apagadoMsg = '';
   }
+  actualizarTarjetasDiag();
+}
 
-  function loadWaypoint(idx) {
-    const wp = state.waypoints[idx];
-    if (!wp || state.estop) return;
-    setJoint('base', wp.base);
-    setJoint('shoulder', wp.shoulder);
-    setJoint('elbow', wp.elbow);
-    setJoint('gripper', wp.gripper);
+function actualizarTarjetasDiag() {
+  for (let k = 0; k < 3; k++) {
+    const card = $('diag' + k);
+    const sub = $('diagSub' + k);
+    const st = estadoEje[k];
+    card.className = 'diag-card';
+    if (st.status === 'APAGADO' || st.status === 'REVERSA') {
+      card.classList.add('err-state');
+    } else if (st.status === 'ATORO') {
+      card.classList.add('warn-state');
+    }
+    sub.textContent = `[${st.status}] ${st.motivo} · Pico: ${st.picoEsfuerzo.toFixed(1)}`;
   }
+}
 
-  function deleteWaypoint(idx) {
-    state.waypoints.splice(idx, 1);
-    localStorage.setItem('arm_waypoints', JSON.stringify(state.waypoints));
-    renderWaypoints();
-  }
+const graf = MOTORES.map((nombre, k) => {
+  const d = document.createElement('div');
+  d.className = 'graf';
+  d.innerHTML =
+    '<div class="tit"><b>' + nombre + '</b><span id="lleg' + k + '">esperando datos reales</span></div>' +
+    '<canvas></canvas><div class="tip"></div>';
+  $('graficas').appendChild(d);
+  const c = d.querySelector('canvas');
+  c.addEventListener('mousemove', ev => {
+    const r = c.getBoundingClientRect();
+    hover = { k, x: ev.clientX - r.left };
+    dibujar();
+  });
+  c.addEventListener('mouseleave', () => {
+    hover = null;
+    dibujar();
+  });
+  return { c, tip: d.querySelector('.tip') };
+});
 
-  function clearWaypoints() {
-    state.waypoints = [];
-    localStorage.removeItem('arm_waypoints');
-    renderWaypoints();
-  }
+$('btnPausa').addEventListener('click', () => {
+  pausa = !pausa;
+  $('btnPausa').textContent = pausa ? 'Reanudar' : 'Pausar';
+  if (!pausa) dibujar();
+});
 
-  function playSequence(loop) {
-    if (state.waypoints.length === 0 || state.estop) return;
-    stopSequence();
-    state.seqIndex = 0;
+function datoGrafica(linea) {
+  // Formato: E ms b_real b_ideal h_real h_ideal c_real c_ideal
+  const p = linea.split(/\s+/);
+  if (p.length < 8) return;
+  const nums = p.slice(1).map(Number);
+  if (nums.some(isNaN)) return;
 
-    const step = () => {
-      if (state.estop) return stopSequence();
-      document.querySelectorAll('.wp-item').forEach(el => el.classList.remove('active'));
-      const activeEl = document.getElementById(`wp-${state.seqIndex}`);
-      if (activeEl) activeEl.classList.add('active');
+  const t = nums[0] / 1000.0;
+  const real = [nums[1], nums[3], nums[5]];
+  const obj = [nums[2], nums[4], nums[6]];
 
-      loadWaypoint(state.seqIndex);
-      state.seqIndex++;
+  // Esfuerzo real derivado de la discrepancia |obj - real| (crece al atorarse o retrasarse)
+  const esfuerzo = [0, 1, 2].map(k => {
+    const err = Math.abs(obj[k] - real[k]);
+    const st = estadoEje[k];
+    const deltaReal = st.prevReal === null ? 0 : real[k] - st.prevReal;
+    const deltaIdeal = st.prevIdeal === null ? 0 : obj[k] - st.prevIdeal;
 
-      if (state.seqIndex >= state.waypoints.length) {
-        if (loop) state.seqIndex = 0;
-        else return stopSequence();
-      }
-      state.seqTimer = setTimeout(step, 1200);
-    };
-    step();
-  }
-
-  function stopSequence() {
-    if (state.seqTimer) clearTimeout(state.seqTimer);
-    state.seqTimer = null;
-  }
-
-  function exportJSON() {
-    const blob = new Blob([JSON.stringify(state.waypoints, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'secuencia_brazo.json';
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  // Bucle de física simulada + telemetría + renderizado Canvas 2D
-  const canvas = document.getElementById('armCanvas');
-  const ctx = canvas.getContext('2d');
-
-  function updateLoop() {
-    // Si no hay hardware físico conectado, simular seguimiento PID de encoders
-    if (!state.connected && !state.estop) {
-      const k = 0.14;
-      state.actual.base += (state.target.base - state.actual.base) * k;
-      state.actual.shoulder += (state.target.shoulder - state.actual.shoulder) * k;
-      state.actual.elbow += (state.target.elbow - state.actual.elbow) * k;
+    // Detecta giro en sentido contrario al objetivo cuando el objetivo avanza
+    if (Math.abs(deltaIdeal) > 0.05 && deltaReal * deltaIdeal < -0.05 && err > 2.0) {
+      st.status = 'REVERSA';
+      st.motivo = 'Gira en sentido opuesto al objetivo';
+    } else if (err > 12.0 && st.status !== 'APAGADO') {
+      st.status = 'ATORO';
+      st.motivo = 'Error alto (' + err.toFixed(1) + '°) · posible atoro/carga';
+    } else if (err <= 4.0 && st.status !== 'APAGADO') {
+      st.status = 'NORMAL';
+      st.motivo = 'Siguiendo consigna real';
     }
 
-    const cpr = Number(document.getElementById('cfgCpr').value) || 600;
-    ['base', 'shoulder', 'elbow'].forEach(j => {
-      const cap = j.charAt(0).toUpperCase() + j.slice(1);
-      const real = state.actual[j];
-      const err = state.target[j] - real;
-      const ticks = Math.round((real / 360) * cpr);
-      document.getElementById('real' + cap).textContent = real.toFixed(1) + '°';
-      document.getElementById('ticks' + cap).textContent = ticks;
-      document.getElementById('err' + cap).textContent = err.toFixed(1) + '°';
-    });
+    st.prevReal = real[k];
+    st.prevIdeal = obj[k];
 
-    // Cinemática Directa
-    const L1 = Number(document.getElementById('cfgL1').value) || 160;
-    const L2 = Number(document.getElementById('cfgL2').value) || 140;
-    const radB = (state.actual.base * Math.PI) / 180;
-    const radS = (state.actual.shoulder * Math.PI) / 180;
-    const radE = ((state.actual.shoulder - state.actual.elbow) * Math.PI) / 180;
+    // Escala de pico de esfuerzo (0..100 para graficar junto a grados o normalizado)
+    const valEsfuerzo = Math.min(100, err * 3.2 + (st.status === 'ATORO' || st.status === 'REVERSA' ? 25 : 0));
+    if (valEsfuerzo > st.picoEsfuerzo) st.picoEsfuerzo = valEsfuerzo;
 
-    const rHoriz = L1 * Math.cos(radS) + L2 * Math.cos(radE);
-    const zHeight = L1 * Math.sin(radS) + L2 * Math.sin(radE);
-    const xPos = rHoriz * Math.cos(radB);
-    const yPos = rHoriz * Math.sin(radB);
+    $('lleg' + k).textContent =
+      'Real: ' + real[k].toFixed(1) + '° · Obj: ' + obj[k].toFixed(1) + '° · Err: ' + (obj[k] - real[k]).toFixed(1) + '° [' + st.status + ']';
 
-    document.getElementById('tcpX').textContent = xPos.toFixed(1);
-    document.getElementById('tcpY').textContent = yPos.toFixed(1);
-    document.getElementById('tcpZ').textContent = zHeight.toFixed(1);
+    return valEsfuerzo;
+  });
 
-    drawArm(L1, L2, radB, radS, radE);
-    requestAnimationFrame(updateLoop);
-  }
+  actualizarTarjetasDiag();
 
-  function drawArm(L1, L2, radB, radS, radE) {
-    const w = canvas.width;
-    const h = canvas.height;
+  const punto = { t, real, obj, esfuerzo };
+  datos.push(punto);
+  registro.push(punto);
+
+  const corte = t - VENTANA_MS / 1000.0;
+  while (datos.length && datos[0].t < corte) datos.shift();
+
+  if (!pausa) dibujar();
+}
+
+function dibujar() {
+  if (!datos.length) return;
+  const tFin = datos[datos.length - 1].t;
+  const tIni = tFin - VENTANA_MS / 1000.0;
+
+  for (let k = 0; k < 3; k++) {
+    const canvas = graf[k].c;
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(200, Math.floor(rect.width * dpr));
+    const h = Math.max(80, Math.floor(rect.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+
+    const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, w, h);
 
-    // Divisor vertical
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(260, 0);
-    ctx.lineTo(260, h);
-    ctx.stroke();
+    let minV = -30, maxV = 30;
+    for (const pt of datos) {
+      minV = Math.min(minV, pt.real[k], pt.obj[k], 0);
+      maxV = Math.max(maxV, pt.real[k], pt.obj[k], pt.esfuerzo[k]);
+    }
+    const pad = Math.max(5, (maxV - minV) * 0.12);
+    minV -= pad;
+    maxV += pad;
 
-    // --- VISTA SUPERIOR (BASE) ---
-    const cxTop = 130, cyTop = h / 2;
-    ctx.fillStyle = '#8fa1bf';
-    ctx.font = '12px monospace';
-    ctx.fillText('VISTA SUPERIOR (BASE)', 20, 24);
+    const toX = t => ((t - tIni) / (tFin - tIni || 1)) * w;
+    const toY = v => h - ((v - minV) / (maxV - minV || 1)) * h;
 
-    ctx.strokeStyle = '#1e293b';
-    ctx.beginPath();
-    ctx.arc(cxTop, cyTop, 95, 0, Math.PI * 2);
-    ctx.stroke();
-
-    const reachRatio = Math.min(1, Math.max(0.2, (L1 * Math.cos(radS) + L2 * Math.cos(radE)) / (L1 + L2)));
-    const tx = cxTop + Math.cos(radB) * 90 * reachRatio;
-    const ty = cyTop + Math.sin(radB) * 90 * reachRatio;
-
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(cxTop, cyTop);
-    ctx.lineTo(tx, ty);
-    ctx.stroke();
-
-    ctx.fillStyle = '#0f172a';
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(cxTop, cyTop, 14, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // --- VISTA LATERAL (HOMBRO, CODO Y PINZA) ---
-    ctx.fillStyle = '#8fa1bf';
-    ctx.fillText('VISTA LATERAL (HOMBRO / CODO / PINZA)', 285, 24);
-
-    const ox = 360, oy = 310;
-    const scale = 0.78;
-
-    // Suelo
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(280, oy);
-    ctx.lineTo(w - 20, oy);
-    ctx.stroke();
-
-    // Coordenadas articulaciones
-    const x1 = ox + L1 * scale * Math.cos(radS);
-    const y1 = oy - L1 * scale * Math.sin(radS);
-    const x2 = x1 + L2 * scale * Math.cos(radE);
-    const y2 = y1 - L2 * scale * Math.sin(radE);
-
-    // Eslabón 1 (Hombro -> Codo)
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 8;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(ox, oy);
-    ctx.lineTo(x1, y1);
-    ctx.stroke();
-
-    // Eslabón 2 (Codo -> Pinza)
-    ctx.strokeStyle = '#818cf8';
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
-
-    // Pinza (apertura visual)
-    const jawAngle = ((state.target.gripper / 180) * 0.65) + 0.08;
-    const jawLen = 24;
-    ctx.strokeStyle = '#22c55e';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(x2, y2);
-    ctx.lineTo(x2 + jawLen * Math.cos(radE + jawAngle), y2 - jawLen * Math.sin(radE + jawAngle));
-    ctx.moveTo(x2, y2);
-    ctx.lineTo(x2 + jawLen * Math.cos(radE - jawAngle), y2 - jawLen * Math.sin(radE - jawAngle));
-    ctx.stroke();
-
-    // Nodos articulares
-    [[ox, oy], [x1, y1], [x2, y2]].forEach(([px, py]) => {
-      ctx.fillStyle = '#0b0f17';
-      ctx.strokeStyle = '#f8fafc';
-      ctx.lineWidth = 2.5;
+    // Línea cero
+    if (minV < 0 && maxV > 0) {
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.arc(px, py, 7, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(0, toY(0));
+      ctx.lineTo(w, toY(0));
       ctx.stroke();
+    }
+
+    // Ideal / objetivo
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    datos.forEach((pt, idx) => {
+      const x = toX(pt.t), y = toY(pt.obj[k]);
+      if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     });
-  }
-
-  renderWaypoints();
-  updateGripperUI();
-  updateLoop();
-</script>
-</body>
-</html>
-
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Control Brazo Robótico 3-DOF + Pinza | Telemetría, Encoders & Voltajes</title>
-  <style>
-    :root {
-      --bg: #0b0f17;
-      --panel: #131a26;
-      --panel-alt: #192233;
-      --border: #263248;
-      --text: #e6edf7;
-      --muted: #8fa1bf;
-      --accent: #38bdf8;
-      --accent-2: #818cf8;
-      --success: #22c55e;
-      --warning: #f59e0b;
-      --danger: #ef4444;
-      --mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--sans);
-      line-height: 1.45;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-
-    header {
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-      padding: 0.85rem 1.25rem;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-    }
-
-    .brand h1 {
-      font-size: 1.05rem;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-    }
-
-    .badge {
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      padding: 0.2rem 0.55rem;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--panel-alt);
-      color: var(--accent);
-    }
-
-    .top-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.5rem;
-    }
-
-    button {
-      font-family: var(--sans);
-      font-size: 0.82rem;
-      font-weight: 600;
-      padding: 0.48rem 0.85rem;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--panel-alt);
-      color: var(--text);
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    button:hover { border-color: var(--accent); background: #202c42; }
-    button:active { transform: translateY(1px); }
-
-    button.primary {
-      background: var(--accent);
-      color: #06101d;
-      border-color: var(--accent);
-    }
-    button.primary:hover { background: #67cdfa; }
-
-    button.success {
-      background: rgba(34, 197, 94, 0.15);
-      color: var(--success);
-      border-color: rgba(34, 197, 94, 0.4);
-    }
-
-    button.danger {
-      background: var(--danger);
-      color: #fff;
-      border-color: var(--danger);
-      font-weight: 700;
-      letter-spacing: 0.03em;
-    }
-    button.danger:hover { background: #dc2626; }
-
-    .status-banner {
-      background: rgba(245, 158, 11, 0.12);
-      border-bottom: 1px solid rgba(245, 158, 11, 0.35);
-      color: #fcd34d;
-      font-size: 0.8rem;
-      padding: 0.45rem 1.25rem;
-      display: none;
-    }
-
-    main {
-      flex: 1;
-      display: grid;
-      grid-template-columns: 370px 1fr 345px;
-      gap: 1rem;
-      padding: 1rem;
-      max-width: 1640px;
-      width: 100%;
-      margin: 0 auto;
-    }
-
-    @media (max-width: 1240px) {
-      main { grid-template-columns: 1fr 1fr; }
-    }
-    @media (max-width: 820px) {
-      main { grid-template-columns: 1fr; }
-    }
-
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.9rem;
-    }
-
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 0.6rem;
-    }
-
-    .card-header h2 {
-      font-size: 0.9rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
-    }
-
-    .joint-box {
-      background: var(--panel-alt);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.7rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-
-    .joint-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .joint-title {
-      font-weight: 700;
-      font-size: 0.88rem;
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
-    }
-
-    .joint-tag {
-      font-family: var(--mono);
-      font-size: 0.68rem;
-      padding: 0.1rem 0.4rem;
-      border-radius: 4px;
-      background: rgba(56, 189, 248, 0.14);
-      color: var(--accent);
-    }
-
-    .joint-tag.servo {
-      background: rgba(129, 140, 248, 0.16);
-      color: var(--accent-2);
-    }
-
-    .num-group {
-      display: flex;
-      align-items: center;
-      gap: 0.3rem;
-    }
-
-    input[type="number"] {
-      width: 68px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      font-family: var(--mono);
-      font-size: 0.84rem;
-      padding: 0.24rem 0.4rem;
-      border-radius: 5px;
-      text-align: right;
-    }
-
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
-
-    .step-btns {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.25rem;
-    }
-
-    .step-btns button {
-      padding: 0.2rem 0.45rem;
-      font-family: var(--mono);
-      font-size: 0.73rem;
-      flex: 1;
-    }
-
-    .telemetry-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 0.35rem;
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      background: var(--bg);
-      padding: 0.38rem 0.5rem;
-      border-radius: 5px;
-      border: 1px solid #1d2636;
-    }
-
-    .telemetry-row span.lbl { color: var(--muted); display: block; font-size: 0.64rem; }
-
-    .canvas-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 0.7rem;
-    }
-
-    canvas.arm-canvas {
-      width: 100%;
-      height: 310px;
-      background: #080c13;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      display: block;
-    }
-
-    .tcp-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 0.55rem;
-    }
-
-    .tcp-box {
-      background: var(--panel-alt);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 0.5rem 0.65rem;
-      font-family: var(--mono);
-    }
-
-    .tcp-box .lbl { font-size: 0.68rem; color: var(--muted); }
-    .tcp-box .val { font-size: 0.96rem; font-weight: 700; color: var(--accent); }
-
-    /* Gráficas de Voltaje en Tiempo Real */
-    .volt-card-box {
-      background: #080c13;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.65rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.55rem;
-    }
-
-    canvas.volt-canvas {
-      width: 100%;
-      height: 175px;
-      display: block;
-      border-radius: 6px;
-      background: #05080d;
-    }
-
-    .volt-legend {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 0.45rem;
-      font-family: var(--mono);
-      font-size: 0.73rem;
-    }
-
-    @media (max-width: 640px) {
-      .volt-legend { grid-template-columns: repeat(2, 1fr); }
-    }
-
-    .volt-pill {
-      background: var(--panel-alt);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 0.4rem 0.55rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.12rem;
-    }
-
-    .volt-pill .v-name {
-      font-size: 0.66rem;
-      color: var(--muted);
-      display: flex;
-      align-items: center;
-      gap: 0.35rem;
-    }
-
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      display: inline-block;
-    }
-
-    .volt-pill .v-val {
-      font-size: 0.88rem;
-      font-weight: 700;
-    }
-
-    .waypoint-list {
-      max-height: 195px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 0.4rem;
-      background: var(--bg);
-      padding: 0.5rem;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      font-family: var(--mono);
-      font-size: 0.74rem;
-    }
-
-    .wp-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: var(--panel-alt);
-      padding: 0.38rem 0.55rem;
-      border-radius: 5px;
-      border: 1px solid transparent;
-    }
-
-    .wp-item.active { border-color: var(--success); }
-
-    .config-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.5rem;
-      font-size: 0.78rem;
-    }
-
-    .config-item {
-      display: flex;
-      flex-direction: column;
-      gap: 0.2rem;
-    }
-
-    .config-item label { color: var(--muted); font-size: 0.72rem; }
-    .config-item input { width: 100%; text-align: left; }
-
-    .serial-log {
-      background: #06090f;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 0.5rem;
-      font-family: var(--mono);
-      font-size: 0.71rem;
-      height: 105px;
-      overflow-y: auto;
-      color: #a5b4fc;
-    }
-
-    dialog {
-      margin: auto;
-      background: var(--panel);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1.25rem;
-      max-width: 700px;
-      width: 92%;
-    }
-
-    dialog::backdrop { background: rgba(0, 0, 0, 0.72); }
-
-    pre {
-      background: #06090f;
-      border: 1px solid var(--border);
-      padding: 0.75rem;
-      border-radius: 6px;
-      font-family: var(--mono);
-      font-size: 0.74rem;
-      overflow-x: auto;
-      max-height: 360px;
-      margin: 0.75rem 0;
-      color: #e2e8f0;
-    }
-  </style>
-</head>
-<body>
-
-<header>
-  <div class="brand">
-    <h1>BRAZO ROBÓTICO 3-DOF + PINZA</h1>
-    <span class="badge" id="modeBadge">MODO SIMULACIÓN PID</span>
-  </div>
-  <div class="top-actions">
-    <button id="btnSerial" class="primary">Conectar USB Serial</button>
-    <button id="btnHome">HOME (0°)</button>
-    <button id="btnFirmware">Ver Código Arduino/ESP32</button>
-    <button id="btnEstop" class="danger">E-STOP</button>
-  </div>
-</header>
-
-<div class="status-banner" id="securityBanner">
-  Aviso: Web Serial API requiere HTTPS (como GitHub Pages) o localhost. Actualmente estás en modo simulación local.
-</div>
-
-<main>
-  <!-- COLUMNA 1: CONTROLES ARTICULARES -->
-  <section class="card">
-    <div class="card-header">
-      <h2>Control Articular</h2>
-      <span style="font-size:0.75rem;color:var(--muted)" id="estopStatus">SISTEMA ACTIVO</span>
-    </div>
-
-    <div class="joint-box">
-      <div class="joint-top">
-        <span class="joint-title">1. Base <span class="joint-tag">ENCODER</span></span>
-        <div class="num-group">
-          <input type="number" id="numBase" min="-180" max="180" step="1" value="0" />
-          <span style="font-family:var(--mono);font-size:0.8rem">°</span>
-        </div>
-      </div>
-      <input type="range" id="rngBase" min="-180" max="180" step="1" value="0" />
-      <div class="step-btns">
-        <button onclick="nudgeJoint('base', -5)">-5°</button>
-        <button onclick="nudgeJoint('base', -1)">-1°</button>
-        <button onclick="setJoint('base', 0)">0°</button>
-        <button onclick="nudgeJoint('base', 1)">+1°</button>
-        <button onclick="nudgeJoint('base', 5)">+5°</button>
-      </div>
-      <div class="telemetry-row">
-        <div><span class="lbl">REAL ENC</span><span id="realBase">0.0°</span></div>
-        <div><span class="lbl">PULSOS</span><span id="ticksBase">0</span></div>
-        <div><span class="lbl">ERROR Δ</span><span id="errBase">0.0°</span></div>
-      </div>
-    </div>
-
-    <div class="joint-box">
-      <div class="joint-top">
-        <span class="joint-title">2. Hombro <span class="joint-tag">ENCODER</span></span>
-        <div class="num-group">
-          <input type="number" id="numShoulder" min="0" max="180" step="1" value="45" />
-          <span style="font-family:var(--mono);font-size:0.8rem">°</span>
-        </div>
-      </div>
-      <input type="range" id="rngShoulder" min="0" max="180" step="1" value="45" />
-      <div class="step-btns">
-        <button onclick="nudgeJoint('shoulder', -5)">-5°</button>
-        <button onclick="nudgeJoint('shoulder', -1)">-1°</button>
-        <button onclick="setJoint('shoulder', 90)">90°</button>
-        <button onclick="nudgeJoint('shoulder', 1)">+1°</button>
-        <button onclick="nudgeJoint('shoulder', 5)">+5°</button>
-      </div>
-      <div class="telemetry-row">
-        <div><span class="lbl">REAL ENC</span><span id="realShoulder">45.0°</span></div>
-        <div><span class="lbl">PULSOS</span><span id="ticksShoulder">0</span></div>
-        <div><span class="lbl">ERROR Δ</span><span id="errShoulder">0.0°</span></div>
-      </div>
-    </div>
-
-    <div class="joint-box">
-      <div class="joint-top">
-        <span class="joint-title">3. Codo <span class="joint-tag">ENCODER</span></span>
-        <div class="num-group">
-          <input type="number" id="numElbow" min="0" max="180" step="1" value="60" />
-          <span style="font-family:var(--mono);font-size:0.8rem">°</span>
-        </div>
-      </div>
-      <input type="range" id="rngElbow" min="0" max="180" step="1" value="60" />
-      <div class="step-btns">
-        <button onclick="nudgeJoint('elbow', -5)">-5°</button>
-        <button onclick="nudgeJoint('elbow', -1)">-1°</button>
-        <button onclick="setJoint('elbow', 90)">90°</button>
-        <button onclick="nudgeJoint('elbow', 1)">+1°</button>
-        <button onclick="nudgeJoint('elbow', 5)">+5°</button>
-      </div>
-      <div class="telemetry-row">
-        <div><span class="lbl">REAL ENC</span><span id="realElbow">60.0°</span></div>
-        <div><span class="lbl">PULSOS</span><span id="ticksElbow">0</span></div>
-        <div><span class="lbl">ERROR Δ</span><span id="errElbow">0.0°</span></div>
-      </div>
-    </div>
-
-    <div class="joint-box">
-      <div class="joint-top">
-        <span class="joint-title">4. Pinza <span class="joint-tag servo">SERVO PWM</span></span>
-        <div class="num-group">
-          <input type="number" id="numGripper" min="0" max="180" step="1" value="30" />
-          <span style="font-family:var(--mono);font-size:0.8rem">°</span>
-        </div>
-      </div>
-      <input type="range" id="rngGripper" min="0" max="180" step="1" value="30" />
-      <div class="step-btns">
-        <button onclick="setJoint('gripper', 0)">Cerrar (0°)</button>
-        <button onclick="setJoint('gripper', 45)">Medio (45°)</button>
-        <button onclick="setJoint('gripper', 90)">Abrir (90°)</button>
-      </div>
-      <div class="telemetry-row">
-        <div><span class="lbl">APERTURA</span><span id="gripPct">17%</span></div>
-        <div><span class="lbl">PULSO PWM</span><span id="gripPwm">833 µs</span></div>
-        <div><span class="lbl">ESTADO</span><span id="gripState">PARCIAL</span></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- COLUMNA 2: CINEMÁTICA + GRÁFICAS DE VOLTAJE + CONSOLA -->
-  <section class="card">
-    <div class="card-header">
-      <h2>Cinemática Directa 2D (Vista Superior & Lateral)</h2>
-      <span style="font-family:var(--mono);font-size:0.75rem;color:var(--accent)">TCP EN VIVO</span>
-    </div>
-
-    <div class="canvas-wrap">
-      <canvas id="armCanvas" class="arm-canvas" width="760" height="340"></canvas>
-
-      <div class="tcp-grid">
-        <div class="tcp-box">
-          <div class="lbl">POSICIÓN X (mm)</div>
-          <div class="val" id="tcpX">0.0</div>
-        </div>
-        <div class="tcp-box">
-          <div class="lbl">POSICIÓN Y (mm)</div>
-          <div class="val" id="tcpY">0.0</div>
-        </div>
-        <div class="tcp-box">
-          <div class="lbl">ALTURA Z (mm)</div>
-          <div class="val" id="tcpZ">0.0</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card-header" style="padding-top:0.2rem;">
-      <h2>Gráficas de Voltaje en Tiempo Real (V)</h2>
-      <span style="font-family:var(--mono);font-size:0.72rem;color:var(--success)" id="voltScaleLabel">ESCALA 0V – 15V</span>
-    </div>
-
-    <div class="volt-card-box">
-      <div class="volt-legend">
-        <div class="volt-pill">
-          <span class="v-name"><span class="dot" style="background:#f59e0b"></span>BUS / FUENTE</span>
-          <span class="v-val" id="vBusVal" style="color:#f59e0b">12.00 V</span>
-        </div>
-        <div class="volt-pill">
-          <span class="v-name"><span class="dot" style="background:#38bdf8"></span>M. BASE</span>
-          <span class="v-val" id="vBaseVal" style="color:#38bdf8">0.00 V</span>
-        </div>
-        <div class="volt-pill">
-          <span class="v-name"><span class="dot" style="background:#818cf8"></span>M. HOMBRO</span>
-          <span class="v-val" id="vShoulderVal" style="color:#818cf8">0.00 V</span>
-        </div>
-        <div class="volt-pill">
-          <span class="v-name"><span class="dot" style="background:#22c55e"></span>M. CODO</span>
-          <span class="v-val" id="vElbowVal" style="color:#22c55e">0.00 V</span>
-        </div>
-      </div>
-      <canvas id="voltCanvas" class="volt-canvas" width="760" height="185"></canvas>
-    </div>
-
-    <div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
-        <span style="font-size:0.78rem;color:var(--muted);font-weight:600;">CONSOLA SERIAL (TX / RX)</span>
-        <button style="padding:0.15rem 0.5rem;font-size:0.7rem;" onclick="clearLog()">Limpiar</button>
-      </div>
-      <div class="serial-log" id="serialLog"></div>
-    </div>
-  </section>
-
-  <!-- COLUMNA 3: SECUENCIAS Y CALIBRACIÓN -->
-  <section class="card">
-    <div class="card-header">
-      <h2>Secuencias & Waypoints</h2>
-      <button class="primary" style="padding:0.25rem 0.6rem;font-size:0.75rem;" onclick="addWaypoint()">+ Guardar Pose</button>
-    </div>
-
-    <div class="waypoint-list" id="waypointList"></div>
-
-    <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
-      <button class="success" style="flex:1" onclick="playSequence(false)">▶ Ejecutar</button>
-      <button style="flex:1" onclick="playSequence(true)">↻ Bucle</button>
-      <button onclick="stopSequence()">■ Parar</button>
-    </div>
-
-    <div style="display:flex;gap:0.4rem;">
-      <button style="flex:1;font-size:0.74rem;" onclick="exportJSON()">Exportar JSON</button>
-      <button style="flex:1;font-size:0.74rem;" onclick="clearWaypoints()">Borrar Todo</button>
-    </div>
-
-    <div class="card-header" style="margin-top:0.35rem;">
-      <h2>Parámetros Físicos</h2>
-    </div>
-
-    <div class="config-grid">
-      <div class="config-item">
-        <label>CPR Encoders (pulsos/rev)</label>
-        <input type="number" id="cfgCpr" value="600" min="1" onchange="saveConfig()" />
-      </div>
-      <div class="config-item">
-        <label>Baudrate Serial</label>
-        <input type="number" id="cfgBaud" value="115200" step="9600" onchange="saveConfig()" />
-      </div>
-      <div class="config-item">
-        <label>Eslabón L1 Hombro (mm)</label>
-        <input type="number" id="cfgL1" value="160" min="10" onchange="saveConfig()" />
-      </div>
-      <div class="config-item">
-        <label>Eslabón L2 Codo (mm)</label>
-        <input type="number" id="cfgL2" value="140" min="10" onchange="saveConfig()" />
-      </div>
-      <div class="config-item">
-        <label>Voltaje Nominal Bus (V)</label>
-        <input type="number" id="cfgVbus" value="12" min="3" max="48" step="0.5" onchange="saveConfig()" />
-      </div>
-      <div class="config-item">
-        <label>Escala Gráfica Vmax (V)</label>
-        <input type="number" id="cfgVmax" value="15" min="5" max="60" step="1" onchange="saveConfig()" />
-      </div>
-    </div>
-  </section>
-</main>
-
-<!-- MODAL FIRMWARE ARDUINO / ESP32 -->
-<dialog id="fwModal">
-  <div style="display:flex;justify-content:space-between;align-items:center;">
-    <h3>Protocolo Serial & Firmware Base con Voltajes (Arduino / ESP32)</h3>
-    <button onclick="document.getElementById('fwModal').close()">Cerrar</button>
-  </div>
-  <p style="font-size:0.82rem;color:var(--muted);margin-top:0.4rem;">
-    Comandos TX: <code>B:0,S:45,E:60,G:30\n</code> | Telemetría RX: <code>ENC:0.0,45.0,60.0\n</code> y <code>VOLT:12.0,0.0,3.4,2.1\n</code>.
-  </p>
-  <pre id="fwCode">#include &lt;Servo.h&gt;
-
-Servo pinzaServo;
-const int PIN_SERVO = 9;
-
-// Pines analógicos con divisor resistivo para voltajes (ejemplo)
-const int PIN_VBUS     = A0;
-const int PIN_VBASES   = A1;
-const int PIN_VSHOULDR = A2;
-const int PIN_VELBOW   = A3;
-
-// Factor de escala de divisor resistivo (ajustar según resistencias R1 y R2)
-const float VREF = 5.0;
-const float ADC_RES = 1023.0; // Usar 4095.0 en ESP32 con VREF = 3.3
-const float DIV_SCALE_BUS = 4.0;
-const float DIV_SCALE_MOT = 3.0;
-
-float targetBase = 0, targetShoulder = 45, targetElbow = 60;
-int targetGripper = 30;
-
-volatile long encBaseTicks = 0;
-volatile long encShoulderTicks = 0;
-volatile long encElbowTicks = 0;
-const float CPR = 600.0;
-
-float readPinVoltage(int pin, float scale) {
-  int raw = analogRead(pin);
-  return (raw / ADC_RES) * VREF * scale;
-}
-
-void setup() {
-  Serial.begin(115200);
-  pinzaServo.attach(PIN_SERVO);
-  pinzaServo.write(targetGripper);
-}
-
-void loop() {
-  if (Serial.available()) {
-    String cmd = Serial.readStringUntil('\n');
-    if (cmd.startsWith("B:")) {
-      sscanf(cmd.c_str(), "B:%f,S:%f,E:%f,G:%d",
-             &targetBase, &targetShoulder, &targetElbow, &targetGripper);
-      pinzaServo.write(constrain(targetGripper, 0, 180));
-    }
-  }
-
-  // Enviar telemetría de encoders y voltajes cada 60 ms
-  static unsigned long lastTx = 0;
-  if (millis() - lastTx >= 60) {
-    lastTx = millis();
-    float realB = (encBaseTicks / CPR) * 360.0;
-    float realS = (encShoulderTicks / CPR) * 360.0;
-    float realE = (encElbowTicks / CPR) * 360.0;
-
-    Serial.print("ENC:");
-    Serial.print(realB, 1); Serial.print(",");
-    Serial.print(realS, 1); Serial.print(",");
-    Serial.println(realE, 1);
-
-    float vBus = readPinVoltage(PIN_VBUS, DIV_SCALE_BUS);
-    float vB   = readPinVoltage(PIN_VBASES, DIV_SCALE_MOT);
-    float vS   = readPinVoltage(PIN_VSHOULDR, DIV_SCALE_MOT);
-    float vE   = readPinVoltage(PIN_VELBOW, DIV_SCALE_MOT);
-
-    Serial.print("VOLT:");
-    Serial.print(vBus, 2); Serial.print(",");
-    Serial.print(vB, 2); Serial.print(",");
-    Serial.print(vS, 2); Serial.print(",");
-    Serial.println(vE, 2);
-  }
-}</pre>
-  <button class="primary" onclick="copyFirmware()">Copiar Código C++</button>
-</dialog>
-
-<script>
-  const HISTORY_LEN = 120;
-
-  const state = {
-    target: { base: 0, shoulder: 45, elbow: 60, gripper: 30 },
-    actual: { base: 0, shoulder: 45, elbow: 60 },
-    voltages: { bus: 12.0, base: 0.0, shoulder: 0.0, elbow: 0.0 },
-    history: {
-      bus: Array(HISTORY_LEN).fill(12.0),
-      base: Array(HISTORY_LEN).fill(0.0),
-      shoulder: Array(HISTORY_LEN).fill(0.0),
-      elbow: Array(HISTORY_LEN).fill(0.0)
-    },
-    estop: false,
-    connected: false,
-    port: null,
-    writer: null,
-    waypoints: JSON.parse(localStorage.getItem('arm_waypoints') || '[]'),
-    seqTimer: null,
-    seqIndex: 0
-  };
-
-  const savedCfg = JSON.parse(localStorage.getItem('arm_config') || '{}');
-  if (savedCfg.cpr) document.getElementById('cfgCpr').value = savedCfg.cpr;
-  if (savedCfg.baud) document.getElementById('cfgBaud').value = savedCfg.baud;
-  if (savedCfg.l1) document.getElementById('cfgL1').value = savedCfg.l1;
-  if (savedCfg.l2) document.getElementById('cfgL2').value = savedCfg.l2;
-  if (savedCfg.vbus) document.getElementById('cfgVbus').value = savedCfg.vbus;
-  if (savedCfg.vmax) document.getElementById('cfgVmax').value = savedCfg.vmax;
-
-  function saveConfig() {
-    const vbus = Number(document.getElementById('cfgVbus').value) || 12;
-    const vmax = Number(document.getElementById('cfgVmax').value) || 15;
-    document.getElementById('voltScaleLabel').textContent = `ESCALA 0V – ${vmax}V`;
-    localStorage.setItem('arm_config', JSON.stringify({
-      cpr: Number(document.getElementById('cfgCpr').value),
-      baud: Number(document.getElementById('cfgBaud').value),
-      l1: Number(document.getElementById('cfgL1').value),
-      l2: Number(document.getElementById('cfgL2').value),
-      vbus,
-      vmax
-    }));
-  }
-
-  if (!window.isSecureContext || !('serial' in navigator)) {
-    document.getElementById('securityBanner').style.display = 'block';
-  }
-
-  const joints = [
-    { key: 'base', rng: 'rngBase', num: 'numBase', min: -180, max: 180 },
-    { key: 'shoulder', rng: 'rngShoulder', num: 'numShoulder', min: 0, max: 180 },
-    { key: 'elbow', rng: 'rngElbow', num: 'numElbow', min: 0, max: 180 },
-    { key: 'gripper', rng: 'rngGripper', num: 'numGripper', min: 0, max: 180 }
-  ];
-
-  joints.forEach(j => {
-    const r = document.getElementById(j.rng);
-    const n = document.getElementById(j.num);
-    r.addEventListener('input', () => setJoint(j.key, Number(r.value)));
-    n.addEventListener('change', () => setJoint(j.key, Number(n.value)));
-  });
-
-  function setJoint(key, val) {
-    if (state.estop) return;
-    const cfg = joints.find(j => j.key === key);
-    const clamped = Math.max(cfg.min, Math.min(cfg.max, Math.round(val)));
-    state.target[key] = clamped;
-    document.getElementById(cfg.rng).value = clamped;
-    document.getElementById(cfg.num).value = clamped;
-    updateGripperUI();
-    sendSerialCommand();
-  }
-
-  function nudgeJoint(key, delta) {
-    setJoint(key, state.target[key] + delta);
-  }
-
-  function updateGripperUI() {
-    const g = state.target.gripper;
-    const pct = Math.round((g / 180) * 100);
-    const pwm = Math.round(500 + (g / 180) * 2000);
-    document.getElementById('gripPct').textContent = pct + '%';
-    document.getElementById('gripPwm').textContent = pwm + ' µs';
-    document.getElementById('gripState').textContent = g <= 10 ? 'CERRADA' : (g >= 85 ? 'ABIERTA' : 'PARCIAL');
-  }
-
-  document.getElementById('btnHome').addEventListener('click', () => {
-    if (state.estop) return;
-    setJoint('base', 0);
-    setJoint('shoulder', 0);
-    setJoint('elbow', 0);
-    setJoint('gripper', 0);
-    logMsg('TX -> HOME (0°, 0°, 0°, 0°)');
-  });
-
-  document.getElementById('btnEstop').addEventListener('click', () => {
-    state.estop = !state.estop;
-    stopSequence();
-    const st = document.getElementById('estopStatus');
-    const btn = document.getElementById('btnEstop');
-    if (state.estop) {
-      st.textContent = 'PARO DE EMERGENCIA ACTIVO';
-      st.style.color = 'var(--danger)';
-      btn.textContent = 'REARMAR';
-      sendRawSerial('ESTOP\n');
-      logMsg('!! PARO DE EMERGENCIA ACTIVADO !!');
-    } else {
-      st.textContent = 'SISTEMA ACTIVO';
-      st.style.color = 'var(--success)';
-      btn.textContent = 'E-STOP';
-      logMsg('Sistema rearmado.');
-    }
-  });
-
-  document.getElementById('btnFirmware').addEventListener('click', () => {
-    document.getElementById('fwModal').showModal();
-  });
-
-  function copyFirmware() {
-    navigator.clipboard.writeText(document.getElementById('fwCode').textContent);
-    logMsg('Código C++ copiado al portapapeles.');
-  }
-
-  document.getElementById('btnSerial').addEventListener('click', async () => {
-    if (!('serial' in navigator)) {
-      alert('Tu navegador no soporta Web Serial API. Usa Chrome, Edge u Opera en HTTPS.');
-      return;
-    }
-    try {
-      const baud = Number(document.getElementById('cfgBaud').value) || 115200;
-      state.port = await navigator.serial.requestPort();
-      await state.port.open({ baudRate: baud });
-      state.connected = true;
-
-      const badge = document.getElementById('modeBadge');
-      badge.textContent = `CONECTADO (${baud} BAUD)`;
-      badge.style.color = 'var(--success)';
-
-      const encoder = new TextEncoderStream();
-      encoder.readable.pipeTo(state.port.writable);
-      state.writer = encoder.writable.getWriter();
-
-      logMsg(`Puerto serie abierto a ${baud} baud.`);
-      readSerialLoop();
-    } catch (err) {
-      logMsg('Error Serial: ' + err.message);
-    }
-  });
-
-  async function readSerialLoop() {
-    const decoder = new TextDecoderStream();
-    state.port.readable.pipeTo(decoder.writable);
-    const reader = decoder.readable.getReader();
-    let buffer = '';
-
-    try {
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += value;
-        const lines = buffer.split('\n');
-        buffer = lines.pop();
-        for (const line of lines) {
-          parseTelemetry(line.trim());
-        }
-      }
-    } catch (e) {
-      logMsg('Desconectado del puerto serie.');
-      state.connected = false;
-      const badge = document.getElementById('modeBadge');
-      badge.textContent = 'MODO SIMULACIÓN PID';
-      badge.style.color = 'var(--accent)';
-    }
-  }
-
-  function parseTelemetry(line) {
-    if (!line) return;
-    if (line.startsWith('ENC:')) {
-      const parts = line.replace('ENC:', '').split(',').map(Number);
-      if (parts.length >= 3 && !parts.some(isNaN)) {
-        state.actual.base = parts[0];
-        state.actual.shoulder = parts[1];
-        state.actual.elbow = parts[2];
-      }
-    } else if (line.startsWith('VOLT:')) {
-      const parts = line.replace('VOLT:', '').split(',').map(Number);
-      if (parts.length >= 4 && !parts.some(isNaN)) {
-        state.voltages.bus = parts[0];
-        state.voltages.base = parts[1];
-        state.voltages.shoulder = parts[2];
-        state.voltages.elbow = parts[3];
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Pico de esfuerzo / atoro
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    datos.forEach((pt, idx) => {
+      const x = toX(pt.t), y = toY(pt.esfuerzo[k]);
+      if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    // Ángulo real del encoder
+    ctx.strokeStyle = estadoEje[k].status === 'NORMAL' ? '#38bdf8' : '#ef4444';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    datos.forEach((pt, idx) => {
+      const x = toX(pt.t), y = toY(pt.real[k]);
+      if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    if (hover && hover.k === k) {
+      const idx = Math.min(datos.length - 1, Math.max(0, Math.round((hover.x * dpr / w) * (datos.length - 1))));
+      const pt = datos[idx];
+      if (pt) {
+        graf[k].tip.style.display = 'block';
+        graf[k].tip.style.left = Math.min(rect.width - 190, Math.max(6, hover.x + 10)) + 'px';
+        graf[k].tip.style.top = '8px';
+        graf[k].tip.textContent =
+          `Real: ${pt.real[k].toFixed(1)}° | Obj: ${pt.obj[k].toFixed(1)}° | Esf: ${pt.esfuerzo[k].toFixed(0)}`;
       }
     } else {
-      logMsg('RX <- ' + line);
+      graf[k].tip.style.display = 'none';
     }
   }
+}
 
-  let lastCmdTime = 0;
-  function sendSerialCommand() {
-    const now = Date.now();
-    if (now - lastCmdTime < 30) return;
-    lastCmdTime = now;
-    const cmd = `B:${state.target.base},S:${state.target.shoulder},E:${state.target.elbow},G:${state.target.gripper}\n`;
-    sendRawSerial(cmd);
+// ---------- exportar a Excel (.xlsx) ----------
+function nuevaOrden(tipo, g, p) {
+  ordenes.push({ t: registro.length ? registro[registro.length - 1].t : 0, tipo, g: g.slice(), p });
+}
+
+function cerrarOrden() {
+  const o = ordenes[ordenes.length - 1];
+  if (!o || o.llego || !angAhora) return;
+  o.llego = angAhora.slice();
+  o.q = directa(o.llego[0], o.llego[1], o.llego[2]);
+}
+
+function hojaXML(filas) {
+  const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const col = i => String.fromCharCode(65 + i);
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' +
+    filas.map((f, r) => '<row r="' + (r + 1) + '">' + f.map((v, c) => typeof v === 'number'
+      ? '<c r="' + col(c) + (r + 1) + '"><v>' + v + '</v></c>'
+      : '<c r="' + col(c) + (r + 1) + '" t="inlineStr"><is><t>' + esc(v) + '</t></is></c>').join('') + '</row>').join('') +
+    '</sheetData></worksheet>';
+}
+
+function crc32(b) {
+  let c, t = crc32.t || (crc32.t = Array.from({ length: 256 }, (_, n) => {
+    c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  }));
+  let x = 0xFFFFFFFF;
+  for (let i = 0; i < b.length; i++) x = t[(x ^ b[i]) & 255] ^ (x >>> 8);
+  return (x ^ 0xFFFFFFFF) >>> 0;
+}
+
+function zip(archivos) {
+  const enc = new TextEncoder(), partes = [], central = [];
+  let off = 0;
+  const u16 = v => [v & 255, v >> 8 & 255], u32 = v => [v & 255, v >> 8 & 255, v >> 16 & 255, v >>> 24 & 255];
+  for (const [nombre, texto] of archivos) {
+    const n = enc.encode(nombre), d = enc.encode(texto), crc = crc32(d);
+    const cab = [...u32(0x04034b50), ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(d.length), ...u32(d.length), ...u16(n.length), ...u16(0)];
+    partes.push(new Uint8Array(cab), n, d);
+    central.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(d.length), ...u32(d.length), ...u16(n.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), n);
+    off += cab.length + n.length + d.length;
   }
+  const tam = central.reduce((a, b) => a + b.length, 0);
+  return new Blob([
+    ...partes,
+    ...central,
+    new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(archivos.length), ...u16(archivos.length), ...u32(tam), ...u32(off), ...u16(0)])
+  ], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
 
-  async function sendRawSerial(text) {
-    if (state.connected && state.writer) {
-      await state.writer.write(text);
-    }
-  }
-
-  function logMsg(msg) {
-    const box = document.getElementById('serialLog');
-    const time = new Date().toLocaleTimeString();
-    box.innerHTML += `<div>[${time}] ${msg}</div>`;
-    box.scrollTop = box.scrollHeight;
-  }
-
-  function clearLog() {
-    document.getElementById('serialLog').innerHTML = '';
-  }
-
-  function renderWaypoints() {
-    const list = document.getElementById('waypointList');
-    if (state.waypoints.length === 0) {
-      list.innerHTML = '<div style="color:var(--muted);text-align:center;padding:1rem;">Sin poses guardadas</div>';
-      return;
-    }
-    list.innerHTML = state.waypoints.map((wp, idx) => `
-      <div class="wp-item" id="wp-${idx}">
-        <span>#${idx + 1} B:${wp.base}° S:${wp.shoulder}° E:${wp.elbow}° G:${wp.gripper}°</span>
-        <div style="display:flex;gap:0.25rem;">
-          <button style="padding:0.15rem 0.4rem;font-size:0.7rem;" onclick="loadWaypoint(${idx})">Ir</button>
-          <button style="padding:0.15rem 0.4rem;font-size:0.7rem;color:var(--danger);" onclick="deleteWaypoint(${idx})">✕</button>
-        </div>
-      </div>
-    `).join('');
-  }
-
-  function addWaypoint() {
-    state.waypoints.push({ ...state.target });
-    localStorage.setItem('arm_waypoints', JSON.stringify(state.waypoints));
-    renderWaypoints();
-  }
-
-  function loadWaypoint(idx) {
-    const wp = state.waypoints[idx];
-    if (!wp || state.estop) return;
-    setJoint('base', wp.base);
-    setJoint('shoulder', wp.shoulder);
-    setJoint('elbow', wp.elbow);
-    setJoint('gripper', wp.gripper);
-  }
-
-  function deleteWaypoint(idx) {
-    state.waypoints.splice(idx, 1);
-    localStorage.setItem('arm_waypoints', JSON.stringify(state.waypoints));
-    renderWaypoints();
-  }
-
-  function clearWaypoints() {
-    state.waypoints = [];
-    localStorage.removeItem('arm_waypoints');
-    renderWaypoints();
-  }
-
-  function playSequence(loop) {
-    if (state.waypoints.length === 0 || state.estop) return;
-    stopSequence();
-    state.seqIndex = 0;
-
-    const step = () => {
-      if (state.estop) return stopSequence();
-      document.querySelectorAll('.wp-item').forEach(el => el.classList.remove('active'));
-      const activeEl = document.getElementById(`wp-${state.seqIndex}`);
-      if (activeEl) activeEl.classList.add('active');
-
-      loadWaypoint(state.seqIndex);
-      state.seqIndex++;
-
-      if (state.seqIndex >= state.waypoints.length) {
-        if (loop) state.seqIndex = 0;
-        else return stopSequence();
-      }
-      state.seqTimer = setTimeout(step, 1200);
-    };
-    step();
-  }
-
-  function stopSequence() {
-    if (state.seqTimer) clearTimeout(state.seqTimer);
-    state.seqTimer = null;
-  }
-
-  function exportJSON() {
-    const blob = new Blob([JSON.stringify(state.waypoints, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'secuencia_brazo.json';
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  const armCanvas = document.getElementById('armCanvas');
-  const armCtx = armCanvas.getContext('2d');
-
-  const voltCanvas = document.getElementById('voltCanvas');
-  const voltCtx = voltCanvas.getContext('2d');
-
-  let lastSampleTime = 0;
-
-  function updateLoop(now = 0) {
-    const vbusNom = Number(document.getElementById('cfgVbus').value) || 12;
-
-    if (!state.connected) {
-      if (state.estop) {
-        state.voltages.bus = 0;
-        state.voltages.base = 0;
-        state.voltages.shoulder = 0;
-        state.voltages.elbow = 0;
-      } else {
-        const k = 0.14;
-        const errB = state.target.base - state.actual.base;
-        const errS = state.target.shoulder - state.actual.shoulder;
-        const errE = state.target.elbow - state.actual.elbow;
-
-        state.actual.base += errB * k;
-        state.actual.shoulder += errS * k;
-        state.actual.elbow += errE * k;
-
-        const sag = Math.min(0.8, (Math.abs(errB) + Math.abs(errS) + Math.abs(errE)) * 0.008);
-        state.voltages.bus = Math.max(0, vbusNom - sag);
-        state.voltages.base = Math.min(vbusNom, Math.abs(errB) * 0.24);
-        state.voltages.shoulder = Math.min(vbusNom, Math.abs(errS) * 0.28 + 1.2);
-        state.voltages.elbow = Math.min(vbusNom, Math.abs(errE) * 0.26);
-      }
-    }
-
-    if (now - lastSampleTime >= 50) {
-      lastSampleTime = now;
-      state.history.bus.push(state.voltages.bus);
-      state.history.bus.shift();
-
-      state.history.base.push(state.voltages.base);
-      state.history.base.shift();
-
-      state.history.shoulder.push(state.voltages.shoulder);
-      state.history.shoulder.shift();
-
-      state.history.elbow.push(state.voltages.elbow);
-      state.history.elbow.shift();
-    }
-
-    document.getElementById('vBusVal').textContent = state.voltages.bus.toFixed(2) + ' V';
-    document.getElementById('vBaseVal').textContent = state.voltages.base.toFixed(2) + ' V';
-    document.getElementById('vShoulderVal').textContent = state.voltages.shoulder.toFixed(2) + ' V';
-    document.getElementById('vElbowVal').textContent = state.voltages.elbow.toFixed(2) + ' V';
-
-    const cpr = Number(document.getElementById('cfgCpr').value) || 600;
-    ['base', 'shoulder', 'elbow'].forEach(j => {
-      const cap = j.charAt(0).toUpperCase() + j.slice(1);
-      const real = state.actual[j];
-      const err = state.target[j] - real;
-      const ticks = Math.round((real / 360) * cpr);
-      document.getElementById('real' + cap).textContent = real.toFixed(1) + '°';
-      document.getElementById('ticks' + cap).textContent = ticks;
-      document.getElementById('err' + cap).textContent = err.toFixed(1) + '°';
-    });
-
-    const L1 = Number(document.getElementById('cfgL1').value) || 160;
-    const L2 = Number(document.getElementById('cfgL2').value) || 140;
-    const radB = (state.actual.base * Math.PI) / 180;
-    const radS = (state.actual.shoulder * Math.PI) / 180;
-    const radE = ((state.actual.shoulder - state.actual.elbow) * Math.PI) / 180;
-
-    const rHoriz = L1 * Math.cos(radS) + L2 * Math.cos(radE);
-    const zHeight = L1 * Math.sin(radS) + L2 * Math.sin(radE);
-    const xPos = rHoriz * Math.cos(radB);
-    const yPos = rHoriz * Math.sin(radB);
-
-    document.getElementById('tcpX').textContent = xPos.toFixed(1);
-    document.getElementById('tcpY').textContent = yPos.toFixed(1);
-    document.getElementById('tcpZ').textContent = zHeight.toFixed(1);
-
-    drawArm(L1, L2, radB, radS, radE);
-    drawVoltageChart();
-    requestAnimationFrame(updateLoop);
-  }
-
-  function drawArm(L1, L2, radB, radS, radE) {
-    const w = armCanvas.width;
-    const h = armCanvas.height;
-    armCtx.clearRect(0, 0, w, h);
-
-    armCtx.strokeStyle = '#1e293b';
-    armCtx.lineWidth = 1;
-    armCtx.beginPath();
-    armCtx.moveTo(260, 0);
-    armCtx.lineTo(260, h);
-    armCtx.stroke();
-
-    const cxTop = 130, cyTop = h / 2 + 8;
-    armCtx.fillStyle = '#8fa1bf';
-    armCtx.font = '12px monospace';
-    armCtx.fillText('VISTA SUPERIOR (BASE)', 20, 22);
-
-    armCtx.strokeStyle = '#1e293b';
-    armCtx.beginPath();
-    armCtx.arc(cxTop, cyTop, 92, 0, Math.PI * 2);
-    armCtx.stroke();
-
-    const reachRatio = Math.min(1, Math.max(0.2, (L1 * Math.cos(radS) + L2 * Math.cos(radE)) / (L1 + L2)));
-    const tx = cxTop + Math.cos(radB) * 86 * reachRatio;
-    const ty = cyTop + Math.sin(radB) * 86 * reachRatio;
-
-    armCtx.strokeStyle = '#38bdf8';
-    armCtx.lineWidth = 5;
-    armCtx.beginPath();
-    armCtx.moveTo(cxTop, cyTop);
-    armCtx.lineTo(tx, ty);
-    armCtx.stroke();
-
-    armCtx.fillStyle = '#0f172a';
-    armCtx.strokeStyle = '#38bdf8';
-    armCtx.lineWidth = 2;
-    armCtx.beginPath();
-    armCtx.arc(cxTop, cyTop, 13, 0, Math.PI * 2);
-    armCtx.fill();
-    armCtx.stroke();
-
-    armCtx.fillStyle = '#8fa1bf';
-    armCtx.fillText('VISTA LATERAL (HOMBRO / CODO / PINZA)', 285, 22);
-
-    const ox = 365, oy = 275;
-    const scale = 0.68;
-
-    armCtx.strokeStyle = '#334155';
-    armCtx.lineWidth = 2;
-    armCtx.beginPath();
-    armCtx.moveTo(280, oy);
-    armCtx.lineTo(w - 20, oy);
-    armCtx.stroke();
-
-    const x1 = ox + L1 * scale * Math.cos(radS);
-    const y1 = oy - L1 * scale * Math.sin(radS);
-    const x2 = x1 + L2 * scale * Math.cos(radE);
-    const y2 = y1 - L2 * scale * Math.sin(radE);
-
-    armCtx.strokeStyle = '#38bdf8';
-    armCtx.lineWidth = 8;
-    armCtx.lineCap = 'round';
-    armCtx.beginPath();
-    armCtx.moveTo(ox, oy);
-    armCtx.lineTo(x1, y1);
-    armCtx.stroke();
-
-    armCtx.strokeStyle = '#818cf8';
-    armCtx.lineWidth = 6;
-    armCtx.beginPath();
-    armCtx.moveTo(x1, y1);
-    armCtx.lineTo(x2, y2);
-    armCtx.stroke();
-
-    const jawAngle = ((state.target.gripper / 180) * 0.65) + 0.08;
-    const jawLen = 22;
-    armCtx.strokeStyle = '#22c55e';
-    armCtx.lineWidth = 3;
-    armCtx.beginPath();
-    armCtx.moveTo(x2, y2);
-    armCtx.lineTo(x2 + jawLen * Math.cos(radE + jawAngle), y2 - jawLen * Math.sin(radE + jawAngle));
-    armCtx.moveTo(x2, y2);
-    armCtx.lineTo(x2 + jawLen * Math.cos(radE - jawAngle), y2 - jawLen * Math.sin(radE - jawAngle));
-    armCtx.stroke();
-
-    [[ox, oy], [x1, y1], [x2, y2]].forEach(([px, py]) => {
-      armCtx.fillStyle = '#0b0f17';
-      armCtx.strokeStyle = '#f8fafc';
-      armCtx.lineWidth = 2.5;
-      armCtx.beginPath();
-      armCtx.arc(px, py, 6.5, 0, Math.PI * 2);
-      armCtx.fill();
-      armCtx.stroke();
-    });
-  }
-
-  function drawVoltageChart() {
-    const w = voltCanvas.width;
-    const h = voltCanvas.height;
-    const padLeft = 42, padRight = 14, padTop = 12, padBottom = 20;
-    const plotW = w - padLeft - padRight;
-    const plotH = h - padTop - padBottom;
-    const vmax = Number(document.getElementById('cfgVmax').value) || 15;
-
-    voltCtx.clearRect(0, 0, w, h);
-
-    // Cuadrícula horizontal y etiquetas en Voltios
-    voltCtx.font = '11px monospace';
-    voltCtx.textAlign = 'right';
-    const divisions = 3;
-    for (let i = 0; i <= divisions; i++) {
-      const frac = i / divisions;
-      const y = padTop + plotH - frac * plotH;
-      const vLabel = (frac * vmax).toFixed(0) + 'V';
-
-      voltCtx.strokeStyle = '#172030';
-      voltCtx.lineWidth = 1;
-      voltCtx.beginPath();
-      voltCtx.moveTo(padLeft, y);
-      voltCtx.lineTo(w - padRight, y);
-      voltCtx.stroke();
-
-      voltCtx.fillStyle = '#7e93b5';
-      voltCtx.fillText(vLabel, padLeft - 6, y + 4);
-    }
-
-    voltCtx.fillStyle = '#64748b';
-    voltCtx.textAlign = 'left';
-    voltCtx.fillText('← Historial (~6s)', padLeft, h - 5);
-    voltCtx.textAlign = 'right';
-    voltCtx.fillText('Tiempo real →', w - padRight, h - 5);
-
-    const series = [
-      { data: state.history.bus, color: '#f59e0b', width: 2.2 },
-      { data: state.history.base, color: '#38bdf8', width: 2 },
-      { data: state.history.shoulder, color: '#818cf8', width: 2 },
-      { data: state.history.elbow, color: '#22c55e', width: 2 }
+$('btnExcel').addEventListener('click', () => {
+  if (!registro.length) return;
+  const t0 = registro[0].t;
+  const r1 = v => Math.round(v * 10) / 10;
+  const datosX = [[
+    'Tiempo (s)', 'Base real (°)', 'Base ideal (°)', 'Esfuerzo Base',
+    'Hombro real (°)', 'Hombro ideal (°)', 'Esfuerzo Hombro',
+    'Codo real (°)', 'Codo ideal (°)', 'Esfuerzo Codo',
+    'X pinza (mm)', 'Y pinza (mm)', 'Z pinza (mm)'
+  ]].concat(registro.map(p => {
+    const q = directa(p.real[0], p.real[1], p.real[2]);
+    return [
+      +(p.t - t0).toFixed(2),
+      p.real[0], p.obj[0], r1(p.esfuerzo[0]),
+      p.real[1], p.obj[1], r1(p.esfuerzo[1]),
+      p.real[2], p.obj[2], r1(p.esfuerzo[2]),
+      r1(q.x), r1(q.y), r1(q.z)
     ];
+  }));
 
-    series.forEach(s => {
-      voltCtx.strokeStyle = s.color;
-      voltCtx.lineWidth = s.width;
-      voltCtx.beginPath();
-      s.data.forEach((val, idx) => {
-        const x = padLeft + (idx / (HISTORY_LEN - 1)) * plotW;
-        const clampedV = Math.max(0, Math.min(vmax, val));
-        const y = padTop + plotH - (clampedV / vmax) * plotH;
-        if (idx === 0) voltCtx.moveTo(x, y);
-        else voltCtx.lineTo(x, y);
-      });
-      voltCtx.stroke();
-    });
-  }
+  const cin = [[
+    'Tiempo (s)', 'Tipo', 'Base pedida (°)', 'Hombro pedido (°)', 'Codo pedido (°)',
+    'X pedida (mm)', 'Y pedida (mm)', 'Z pedida (mm)',
+    'Base llegó (°)', 'Hombro llegó (°)', 'Codo llegó (°)',
+    'X llegó (mm)', 'Y llegó (mm)', 'Z llegó (mm)', 'Error (mm)'
+  ]].concat(ordenes.map(o => [
+    +(o.t - t0).toFixed(2), o.tipo, r1(o.g[0]), r1(o.g[1]), r1(o.g[2]), r1(o.p.x), r1(o.p.y), r1(o.p.z)
+  ].concat(o.llego
+    ? [r1(o.llego[0]), r1(o.llego[1]), r1(o.llego[2]), r1(o.q.x), r1(o.q.y), r1(o.q.z), r1(Math.hypot(o.q.x - o.p.x, o.q.y - o.p.y, o.q.z - o.p.z))]
+    : ['no llegó'])));
 
-  saveConfig();
-  renderWaypoints();
-  updateGripperUI();
-  requestAnimationFrame(updateLoop);
+  const ct = '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>';
+  const rels = '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+  const wb = '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Telemetria" sheetId="1" r:id="rId1"/><sheet name="Cinematica" sheetId="2" r:id="rId2"/></sheets></workbook>';
+  const wbRels = '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/></Relationships>';
+
+  const blob = zip([
+    ['[Content_Types].xml', ct],
+    ['_rels/.rels', rels],
+    ['xl/workbook.xml', wb],
+    ['xl/_rels/workbook.xml.rels', wbRels],
+    ['xl/worksheets/sheet1.xml', hojaXML(datosX)],
+    ['xl/worksheets/sheet2.xml', hojaXML(cin)]
+  ]);
+
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'telemetria_brazo_real.xlsx';
+  a.click();
+});
 </script>
 </body>
 </html>
-index.html
-Mostrando index.html.
